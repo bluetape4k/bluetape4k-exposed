@@ -2368,6 +2368,7 @@ jobs:
       - test-ktor-exposed
       - test-ktor-driver-timeout
       - test-r2dbc-postgresql
+      - test-exposed-161-compatibility-postgresql
       - test-r2dbc-mysql
       - test-jdbc-lettuce
       - test-jdbc-redisson
