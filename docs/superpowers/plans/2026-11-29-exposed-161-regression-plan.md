@@ -162,4 +162,8 @@ test source, test dependency, workflow job, 문서 commit만 되돌린다. 각 �
 - [x] rollback, 문서, receipt, PR/merge authority 경계를 명시했다.
 - [x] 테스트 구현 및 영향 module 검증
 - [x] CI YAML 및 status aggregation 검증
-- [ ] inline review, lesson, workflow receipt 완료
+- [x] inline review, lesson, workflow receipt 완료
+
+현재 계획 상태: 로컬 구현·검증·inline review·lesson·workflow receipt는
+완료했다. PR 생성, 원격 CI/nightly 실행, issue 연결과 merge는 별도 권한
+게이트로 남겨 두었다.
