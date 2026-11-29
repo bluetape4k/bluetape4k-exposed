@@ -12,6 +12,7 @@ import io.bluetape4k.exposed.r2dbc.tests.AbstractExposedR2dbcTest
 import io.bluetape4k.exposed.r2dbc.tests.TestDB
 import io.bluetape4k.exposed.r2dbc.tests.preserveFailure
 import io.bluetape4k.exposed.r2dbc.tests.withDb
+import io.bluetape4k.exposed.r2dbc.tests.withTables
 import io.bluetape4k.junit5.coroutines.runSuspendIO
 import io.bluetape4k.logging.coroutines.KLoggingChannel
 import io.bluetape4k.logging.debug
@@ -107,6 +108,22 @@ class R2dbcMigrationDriftTest: AbstractExposedR2dbcTest() {
                 }
             },
         )
+    }
+
+    @Test
+    fun `H2 foreign key backing indices do not produce migration drift`() = runSuspendIO {
+        withTables(TestDB.H2, R2dbcForeignKeyParent, R2dbcForeignKeyChild) {
+            MigrationUtils.statementsRequiredForDatabaseMigration(
+                R2dbcForeignKeyParent,
+                R2dbcForeignKeyChild,
+                withLogs = false,
+            ).shouldBeEmpty()
+            MigrationUtils.dropUnmappedIndices(
+                R2dbcForeignKeyParent,
+                R2dbcForeignKeyChild,
+                withLogs = false,
+            ).shouldBeEmpty()
+        }
     }
 
     @Nested
@@ -321,6 +338,19 @@ class R2dbcMigrationDriftTest: AbstractExposedR2dbcTest() {
         private object R2dbcTypeChangeEvolved: Table("r2dbc_migration_type_drift") {
             val id = integer("id")
             val value = text("value")
+
+            override val primaryKey = PrimaryKey(id)
+        }
+
+        private object R2dbcForeignKeyParent: Table("issue_943_r2dbc_fk_parent") {
+            val id = integer("id")
+
+            override val primaryKey = PrimaryKey(id)
+        }
+
+        private object R2dbcForeignKeyChild: Table("issue_943_r2dbc_fk_child") {
+            val id = integer("id")
+            val parent = reference("parent_id", R2dbcForeignKeyParent.id)
 
             override val primaryKey = PrimaryKey(id)
         }

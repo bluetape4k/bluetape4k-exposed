@@ -88,6 +88,7 @@ dependencies {
     api(bt4k.exposed.core)
     api(bt4k.exposed.r2dbc)
     implementation(libs.exposed.migration.r2dbc)
+    testImplementation(libs.exposed.json)
     testImplementation(libs.exposed.crypt)
     testRuntimeOnly(bt4k.bouncycastle.bcprov)
     testRuntimeOnly("org.springframework:spring-core")

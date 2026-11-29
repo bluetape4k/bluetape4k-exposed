@@ -860,6 +860,58 @@ jobs:
           path: '**/build/reports/kover/'
           retention-days: 14
 
+  # Exposed 1.6.1 compatibility contracts (PostgreSQL, no retry)
+  test-exposed-161-compatibility-postgresql:
+    name: Test / Exposed 1.6.1 compatibility (PostgreSQL)
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '3 19 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.scope == 'full') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-version: wrapper
+          cache-read-only: true
+      - name: Test Exposed 1.6.1 JDBC compatibility (PostgreSQL, no retry)
+        run: >
+          ./gradlew
+          :bluetape4k-exposed-jdbc-tests:test
+          --tests "io.bluetape4k.exposed.tests.compatibility.JdbcExposed161CompatibilityTest"
+          --no-configuration-cache
+          --no-daemon
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+          DOCKER_HOST: "unix:///var/run/docker.sock"
+          EXPOSED_TEST_DB: "POSTGRESQL"
+      - name: Test Exposed 1.6.1 R2DBC compatibility (PostgreSQL, no retry)
+        run: >
+          ./gradlew
+          :bluetape4k-exposed-r2dbc-tests:test
+          --tests "io.bluetape4k.exposed.r2dbc.tests.compatibility.R2dbcExposed161CompatibilityTest"
+          --no-configuration-cache
+          --no-daemon
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+          DOCKER_HOST: "unix:///var/run/docker.sock"
+          EXPOSED_TEST_DB: "POSTGRESQL"
+      - name: Upload Exposed 1.6.1 PostgreSQL test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-exposed-161-compatibility-postgresql
+          path: |
+            exposed/jdbc-tests/build/test-results/test/*.xml
+            exposed/r2dbc-tests/build/test-results/test/*.xml
+          if-no-files-found: error
+          retention-days: 30
+
   # exposed-r2dbc (MySQL 8, Testcontainers)
   test-r2dbc-mysql:
     name: Test / exposed-r2dbc (MySQL 8)
@@ -2250,6 +2302,7 @@ jobs:
       - test-ktor-exposed
       - test-ktor-driver-timeout
       - test-r2dbc-postgresql
+      - test-exposed-161-compatibility-postgresql
       - test-r2dbc-mysql
       - test-jdbc-lettuce
       - test-jdbc-redisson
