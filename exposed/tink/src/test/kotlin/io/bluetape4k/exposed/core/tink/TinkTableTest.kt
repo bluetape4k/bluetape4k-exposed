@@ -273,7 +273,7 @@ class TinkTableTest: AbstractExposedTest() {
                     .selectAll()
                     .where { TinkAeadTable.id eq id }
                     .single()
-                
+
                 row[TinkAeadTable.varchar] shouldBeEqualTo expected
             }
         }

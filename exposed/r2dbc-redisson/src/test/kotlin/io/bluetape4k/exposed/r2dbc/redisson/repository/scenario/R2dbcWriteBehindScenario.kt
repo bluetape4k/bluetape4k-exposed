@@ -64,7 +64,7 @@ interface R2dbcWriteBehindScenario<ID: Any, E: java.io.Serializable>: R2dbcCache
 
             val dbCount = getAllCountFromDB()
             log.debug { "dbCount=$dbCount" }
-            dbCount shouldBeGreaterThan originCount 
+            dbCount shouldBeGreaterThan originCount
         }
     }
 

@@ -266,7 +266,7 @@ class JdbcRepositoryCursorPaginationTest: AbstractExposedTest() {
             }
             selectStatements.size shouldBeEqualTo 1
             sqlStatements.none { it.containsIgnoreCase("count(") }.shouldBeTrue()
-            
+
             val sql = selectStatements.single().lowercase()
             log.debug { "selectStatements=$sql" }
             sql shouldContain "> "
