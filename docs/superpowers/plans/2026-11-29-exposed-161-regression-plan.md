@@ -160,6 +160,6 @@ test source, test dependency, workflow job, 문서 commit만 되돌린다. 각 �
 - [x] 변경 파일, 순서, RED/GREEN 검증 명령을 고정했다.
 - [x] retry 없는 backend 실행과 status aggregation 경계를 명시했다.
 - [x] rollback, 문서, receipt, PR/merge authority 경계를 명시했다.
-- [ ] 테스트 구현 및 영향 module 검증
-- [ ] CI YAML 및 status aggregation 검증
+- [x] 테스트 구현 및 영향 module 검증
+- [x] CI YAML 및 status aggregation 검증
 - [ ] inline review, lesson, workflow receipt 완료
