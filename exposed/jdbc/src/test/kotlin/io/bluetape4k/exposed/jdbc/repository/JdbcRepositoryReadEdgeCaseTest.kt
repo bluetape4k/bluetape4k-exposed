@@ -154,7 +154,7 @@ class JdbcRepositoryReadEdgeCaseTest: AbstractExposedTest() {
                 { EdgeCaseTable.isActive eq true },
             )
                 .onEach { log.debug { "record=$it" } }
-            
+
             result shouldHaveSize 1
             result.single().name shouldBeEqualTo "Alice"
         }
@@ -199,7 +199,7 @@ class JdbcRepositoryReadEdgeCaseTest: AbstractExposedTest() {
 
             val result = repo.findByField(EdgeCaseTable.age, 25)
                 .onEach { log.debug { "record=$it" } }
-            
+
             result shouldHaveSize 2
             result.map { it.age }.all { it == 25 }.shouldBeTrue()
         }
@@ -238,7 +238,7 @@ class JdbcRepositoryReadEdgeCaseTest: AbstractExposedTest() {
 
             val result = repo.findAllByIds(listOf(r1.id, r2.id))
                 .onEach { log.debug { "record=$it" } }
-            
+
             result shouldHaveSize 2
             result.map { it.name } shouldContainAll listOf("batch-1", "batch-2")
         }

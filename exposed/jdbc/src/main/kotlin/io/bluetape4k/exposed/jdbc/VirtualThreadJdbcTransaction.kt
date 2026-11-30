@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService
  * }
  * val results: List<Int> = futures.awaitAll()
  * ```
- * 
+ *
  * @param executor 사용할 [ExecutorService] (기본값: [VirtualThreadExecutor] 싱글톤, null이면 공유 싱글톤 사용)
  * @param db 사용할 [Database] (기본값: null — 현재 기본 데이터베이스 사용)
  * @param transactionIsolation 트랜잭션 격리 수준 (기본값: null — 데이터베이스 기본값 사용)

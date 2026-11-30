@@ -96,7 +96,7 @@ class InsertTest: AbstractDuckDBTest() {
         val krRows = transaction(db) {
             Events.selectAll().where { Events.region eq "kr" }.toList()
         }.onEach { log.debug { "kr row=$it" } }
-        
+
         krRows shouldHaveSize 2
         krRows.all { it[Events.region] == "kr" }.shouldBeTrue()
 

@@ -40,7 +40,7 @@ class TableExtensionsTest: AbstractExposedTest() {
 
             val metadatas = tester.getColumnMetadata()
                 .onEach { log.debug { it } }
-            
+
             metadatas shouldHaveSize 3
         }
     }

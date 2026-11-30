@@ -36,7 +36,7 @@ abstract class ClickHouseTable(
 
     override fun createStatement(): List<String> {
         options.requireNullOrEmpty { "ClickHouseTable.options is unsupported; use the engine DSL." }
-        storageParameters.requireNullOrEmpty { 
+        storageParameters.requireNullOrEmpty {
             "ClickHouseTable.storageParameters is unsupported; use engine settings instead of WITH parameters."
         }
         return super.createStatement()

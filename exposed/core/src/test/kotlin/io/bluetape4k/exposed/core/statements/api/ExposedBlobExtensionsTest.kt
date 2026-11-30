@@ -66,6 +66,6 @@ class ExposedBlobExtensionsTest {
         val bytes = Fakers.faker.random().nextRandomBytes(Random.nextInt(512, 1024))
         val blob = bytes.toExposedBlob()
 
-        blob.toInputStream().readBytes() shouldContentEqual bytes 
+        blob.toInputStream().readBytes() shouldContentEqual bytes
     }
 }
