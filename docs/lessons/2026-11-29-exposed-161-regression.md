@@ -38,10 +38,10 @@ CI 관찰성을 보강하는 것으로 한정했다. upstream 근거는
 | R2DBC compatibility, PostgreSQL | 5 passed, 1 intentional pending |
 | JDBC migration drift, H2 | 8 passed |
 | R2DBC migration drift, H2 | 9 passed |
-| JDBC 전체 H2 test task | 109 passed, 6 pending |
-| R2DBC 전체 H2 test task | 102 passed, 6 pending |
-| `detekt --no-configuration-cache --no-daemon` | BUILD SUCCESSFUL |
-| CI matrix/required-job 계약 및 YAML parse | PASS |
+| JDBC 전체 H2 test task | 115 executed, 109 passed, 6 skipped |
+| R2DBC 전체 H2 test task | 108 executed, 102 passed, 6 skipped |
+| 영향 module Detekt (`--rerun-tasks`) | BUILD SUCCESSFUL |
+| CI contract 35건, YAML parse, `actionlint` | PASS |
 | `git diff --check` | PASS |
 
 PostgreSQL 실행 전 `colima status`, `docker context show`, `docker info`로
@@ -58,6 +58,10 @@ PostgreSQL 실행 전 `colima status`, `docker context show`, `docker info`로
   실패했다. 명시적 Flow import를 추가했다.
 - 두 compatibility test의 긴 줄이 Detekt에 걸렸다. accessor/select 표현을
   줄바꿈해 동작 변경 없이 해결했다.
+- fresh 7-Tier 검토에서 H2 compatibility job이 `coverage-report`에는 연결되어
+  있지만 최종 `ci-status.needs`에는 빠진 것을 발견했다. 먼저
+  `validate_required_jobs_test.py`에 계약을 추가해 RED를 확인한 뒤 workflow의
+  `ci-status.needs`에 job을 연결하고 35개 계약 테스트로 GREEN을 확인했다.
 
 어떤 실패도 retry로 감추지 않았다. 기존 전체 job의 retry 정책은 건드리지
 않고 새 targeted job만 no-retry로 유지했다.
@@ -72,6 +76,8 @@ PostgreSQL 실행 전 `colima status`, `docker context show`, `docker info`로
   실패한 실행을 retry-green 결과와 합치지 않는다.
 - 새 CI job은 기존 retry loop와 분리하고 status aggregation의 `needs`에
   명시적으로 연결한다.
+- 새 특수 목적 job은 coverage 집계만으로 완료를 판단하지 말고 최종 status
+  gate의 `needs`와 이를 검출하는 계약 테스트를 함께 갱신한다.
 - 원격 CI/nightly가 실행되지 않은 상태에서는 issue 완료나 merge 준비를
   주장하지 않는다.
 
@@ -83,4 +89,3 @@ PostgreSQL 실행 전 `colima status`, `docker context show`, `docker info`로
 - [x] SPW-04: 구현 commit과 로컬 검증 결과에 대조했다.
 - [x] SPW-05: 최종 Markdown read-back, `git diff --check`, 용어 audit을
   수행했다.
-

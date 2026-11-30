@@ -34,6 +34,7 @@ production source와 published API를 변경하지 않고 test module 및 CI 관
 - `exposed/jdbc-tests/src/test/kotlin/io/bluetape4k/exposed/tests/migration/JdbcMigrationDriftTest.kt`
 - `exposed/r2dbc-tests/src/test/kotlin/io/bluetape4k/exposed/r2dbc/tests/migration/R2dbcMigrationDriftTest.kt`
 - `exposed/r2dbc-tests/build.gradle.kts`
+- `scripts/ci/validate_required_jobs_test.py`
 
 각 compatibility test에는 `@Tag("issue-943")`를 붙이고 기존
 `ENABLE_DIALECTS_METHOD`, `withTables`, `runSuspendIO`,
@@ -94,7 +95,8 @@ H2 migration test는 기존 `migration-drift` 태그와 fixture lifecycle을
 - `.github/workflows/ci.yml`
 - `.github/workflows/nightly-tests.yml`
 
-`ci.yml`에는 `test-exposed-161-compatibility-h2` job을 추가한다. 이 job은
+`ci.yml`에는 `test-exposed-161-compatibility-h2` job을 추가하고,
+`ci-status.needs`에도 명시적으로 연결한다. 이 job은
 기존 `build`/`changes` 조건을 따르되 JDBC와 R2DBC 대상 class를 각각 한 번
 실행하고 XML을 backend별 artifact로 업로드한다. 기존 전체 job의 retry loop는
 그대로 둔다.
@@ -144,9 +146,9 @@ Testcontainers 실패는 코드 결함으로 재분류하지 않고 Docker/네�
 backend matrix, integrated review, clean diff를 각각 새 receipt checksum으로
 기록한다.
 
-PR 생성이나 merge는 이 계획의 자동 단계가 아니다. 현재 승인에는 구현 범위만
-포함되어 있으므로, branch와 exact head를 보고하고 PR/merge authority가 별도로
-주어질 때만 remote mutation을 수행한다.
+PR 생성은 승인된 repository/base/head 계획에 따라 진행하되, merge는 exact head
+검증 후 별도 fresh approval을 요구한다. 원격 CI/nightly 결과가 없는 동안에는
+merge-ready 또는 issue 완료를 주장하지 않는다.
 
 ## 롤백
 

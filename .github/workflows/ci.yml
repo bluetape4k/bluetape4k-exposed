@@ -2244,6 +2244,7 @@ jobs:
       - test-tink
       - test-jdbc-h2
       - test-r2dbc-h2
+      - test-exposed-161-compatibility-h2
       - test-ktor-exposed
       - test-ktor-driver-timeout
       - test-spring-boot

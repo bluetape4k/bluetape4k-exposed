@@ -10,7 +10,7 @@ epoch 이전 시간값, PostgreSQL JSONB path literal, H2 외래 키 backing ind
 
 ## 현재 근거
 
-- 현재 기준 commit은 `23c9d8a384e94416947670790336fa7bbd73bc52`이며,
+- 현재 기준 commit은 `021ac8c03813d281e792ee34a17c440ab15363da`이며,
   `settings.gradle.kts`는 공유 `bluetape4k-dependencies` catalog를 사용한다.
   Exposed 버전은 이미 `1.6.1`이므로 catalog 또는 production dependency를
   변경하지 않는다.
