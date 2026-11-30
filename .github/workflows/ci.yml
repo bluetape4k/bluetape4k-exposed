@@ -873,6 +873,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Exposed 1.6.1 compatibility contracts (H2, no retry)
+  test-exposed-161-compatibility-h2:
+    name: Test / Exposed 1.6.1 compatibility (H2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build, changes]
+    if: ${{ needs.changes.outputs.jdbc == 'true' || needs.changes.outputs.r2dbc == 'true' || needs.changes.outputs['all-modules'] == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-version: wrapper
+          cache-read-only: true
+      - name: Test Exposed 1.6.1 JDBC compatibility (H2, no retry)
+        run: >
+          ./gradlew
+          :bluetape4k-exposed-jdbc-tests:test
+          --tests "io.bluetape4k.exposed.tests.compatibility.JdbcExposed161CompatibilityTest"
+          --no-configuration-cache
+          --no-daemon
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+          EXPOSED_TEST_DB: "H2"
+      - name: Test Exposed 1.6.1 R2DBC compatibility (H2, no retry)
+        run: >
+          ./gradlew
+          :bluetape4k-exposed-r2dbc-tests:test
+          --tests "io.bluetape4k.exposed.r2dbc.tests.compatibility.R2dbcExposed161CompatibilityTest"
+          --no-configuration-cache
+          --no-daemon
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+          EXPOSED_TEST_DB: "H2"
+      - name: Upload Exposed 1.6.1 H2 test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-exposed-161-compatibility-h2
+          path: |
+            exposed/jdbc-tests/build/test-results/test/*.xml
+            exposed/r2dbc-tests/build/test-results/test/*.xml
+          if-no-files-found: error
+          retention-days: 14
+
   # Ktor Exposed integration (H2)
   test-ktor-exposed:
     name: Test / exposed-ktor (H2)
@@ -2125,6 +2173,7 @@ jobs:
       - test-tink
       - test-jdbc-h2
       - test-r2dbc-h2
+      - test-exposed-161-compatibility-h2
       - test-ktor-exposed
       - test-ktor-driver-timeout
       - test-spring-boot
@@ -2195,6 +2244,7 @@ jobs:
       - test-tink
       - test-jdbc-h2
       - test-r2dbc-h2
+      - test-exposed-161-compatibility-h2
       - test-ktor-exposed
       - test-ktor-driver-timeout
       - test-spring-boot

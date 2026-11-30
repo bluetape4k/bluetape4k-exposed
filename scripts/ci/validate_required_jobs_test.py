@@ -6,6 +6,11 @@ from validate_required_jobs import required_job_errors
 
 
 class RequiredJobsTest(unittest.TestCase):
+    def test_status_gate_wires_exposed_161_compatibility(self):
+        workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+        status = workflow.split("  ci-status:\n", 1)[1]
+        self.assertIn("      - test-exposed-161-compatibility-h2\n", status)
+
     def test_status_gate_wires_every_required_consumer(self):
         workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
         status = workflow.split("  ci-status:\n", 1)[1]

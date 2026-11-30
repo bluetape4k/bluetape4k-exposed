@@ -9,6 +9,7 @@ import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.exposed.tests.AbstractExposedTest
 import io.bluetape4k.exposed.tests.TestDB
 import io.bluetape4k.exposed.tests.withDb
+import io.bluetape4k.exposed.tests.withTables
 import io.bluetape4k.logging.KLogging
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
@@ -92,6 +93,22 @@ class JdbcMigrationDriftTest: AbstractExposedTest() {
                 }
             },
         )
+    }
+
+    @Test
+    fun `H2 foreign key backing indices do not produce migration drift`() {
+        withTables(TestDB.H2, JdbcForeignKeyParent, JdbcForeignKeyChild) {
+            MigrationUtils.statementsRequiredForDatabaseMigration(
+                JdbcForeignKeyParent,
+                JdbcForeignKeyChild,
+                withLogs = false,
+            ).shouldBeEmpty()
+            MigrationUtils.dropUnmappedIndices(
+                JdbcForeignKeyParent,
+                JdbcForeignKeyChild,
+                withLogs = false,
+            ).shouldBeEmpty()
+        }
     }
 
     @Nested
@@ -298,6 +315,19 @@ class JdbcMigrationDriftTest: AbstractExposedTest() {
         private object JdbcTypeChangeEvolved: Table("jdbc_migration_type_drift") {
             val id = integer("id")
             val value = text("value")
+
+            override val primaryKey = PrimaryKey(id)
+        }
+
+        private object JdbcForeignKeyParent: Table("issue_943_jdbc_fk_parent") {
+            val id = integer("id")
+
+            override val primaryKey = PrimaryKey(id)
+        }
+
+        private object JdbcForeignKeyChild: Table("issue_943_jdbc_fk_child") {
+            val id = integer("id")
+            val parent = reference("parent_id", JdbcForeignKeyParent.id)
 
             override val primaryKey = PrimaryKey(id)
         }
