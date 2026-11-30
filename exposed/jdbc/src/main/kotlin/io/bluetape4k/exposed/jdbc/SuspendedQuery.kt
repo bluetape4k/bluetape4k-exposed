@@ -155,7 +155,8 @@ open class SuspendedQuery(
             try {
                 self.limit = batchSize
                 (self.orderByExpressions as MutableList).add(cursorColumn to sortOrder)
-                var lastOffset: Long? = if (fetchInAscendingOrder) 0L else null
+                // 첫 페이지는 방향과 무관하게 cursor 조건 없이 읽고, 실제 마지막 cursor를 다음 경계로 사용합니다.
+                var lastOffset: Long? = null
 
                 while (true) {
                     val query =
