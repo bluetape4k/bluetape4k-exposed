@@ -11,6 +11,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+ROOT_MIGRATION_READMES = ("README.md", "README.ko.md")
+ROOT_MIGRATION_VERSION_FRAGMENTS = {
+    "README.md": (
+        "JetBrains Exposed 1.6.1 provides",
+        'id("org.jetbrains.exposed.plugin") version "1.6.1"',
+        "catalog-selected Exposed 1.6.1 regenerated",
+    ),
+    "README.ko.md": (
+        "JetBrains Exposed 1.6.1은",
+        'id("org.jetbrains.exposed.plugin") version "1.6.1"',
+        "중앙 catalog가 선택한 Exposed 1.6.1이",
+    ),
+}
+
 KTOR_FIXTURE = "ktor/exposed/src/test/kotlin/io/bluetape4k/exposed/ktor/ExposedKtorReadmeFixture.kt"
 KTOR_READMES = ("ktor/exposed/README.md", "ktor/exposed/README.ko.md")
 KTOR_EXAMPLE_NAMES = (
@@ -431,6 +445,19 @@ class SnapshotReadmeDocumentationContractTest(unittest.TestCase):
         }
         for path, marker in markers.items():
             self.assertIn(marker, read(path), path)
+
+
+class RootReadmeMigrationDocumentationTest(unittest.TestCase):
+    def test_migration_examples_match_the_current_exposed_version(self) -> None:
+        for path in ROOT_MIGRATION_READMES:
+            migration = extract_marked_block(
+                read(path),
+                "<!-- migration-guide:start -->",
+                "<!-- migration-guide:end -->",
+            )
+            for fragment in ROOT_MIGRATION_VERSION_FRAGMENTS[path]:
+                self.assertIn(fragment, migration, path)
+            self.assertNotIn("1.5.0", migration, path)
 
 
 class ExposedKtorDocumentationContractTest(unittest.TestCase):
