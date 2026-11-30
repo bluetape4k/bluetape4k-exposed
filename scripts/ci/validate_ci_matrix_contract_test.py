@@ -507,6 +507,63 @@ class CiMatrixContractTest(unittest.TestCase):
 
             self.assertEqual([], errors)
 
+    def test_ktor_jobs_keep_tenant_snapshot_probe_non_blocking(self):
+        for workflow_path in (
+            ".github/workflows/ci.yml",
+            ".github/workflows/nightly-tests.yml",
+        ):
+            with open(workflow_path, encoding="utf-8") as workflow_file:
+                workflow = workflow_file.read()
+
+            job_start = workflow.index("  test-ktor-exposed:\n")
+            next_job_match = re.search(
+                r"\n  [A-Za-z0-9_-]+:\n",
+                workflow[job_start + len("  test-ktor-exposed:\n") :],
+            )
+            self.assertIsNotNone(next_job_match)
+            next_job = job_start + len("  test-ktor-exposed:\n") + next_job_match.start()
+            job = workflow[job_start:next_job]
+            probe_start = job.index(
+                "      - name: Probe legacy issue-763 tenant snapshot (non-blocking)\n"
+            )
+            next_step = job.find("\n      - name:", probe_start + 1)
+            probe = job[probe_start:next_step]
+            summary_start = job.index("      - name: Record issue-763 tenant snapshot probe\n")
+            summary_end = job.find("\n      - name:", summary_start + 1)
+            summary = job[summary_start:summary_end]
+            kover_start = job.index("      - name: Generate Kover XML report\n")
+            kover_end = job.find("\n      - name:", kover_start + 1)
+            kover = job[kover_start:kover_end]
+
+            with self.subTest(workflow_path=workflow_path):
+                self.assertEqual(
+                    1,
+                    job.count(
+                        "ruby scripts/verification/validate_issue_763_tenant_snapshot_test.rb"
+                    ),
+                )
+                self.assertEqual(
+                    1,
+                    job.count("ruby scripts/verification/validate_issue_763_tenant_snapshot.rb"),
+                )
+                self.assertIn("continue-on-error: true", probe)
+                self.assertIn("timeout 60s", probe)
+                self.assertIn("PIPESTATUS", probe)
+                self.assertIn(
+                    "build/verification/issue-763-tenant-snapshot.log",
+                    probe,
+                )
+                self.assertGreaterEqual(
+                    job.count("build/verification/issue-763-tenant-snapshot.log"),
+                    2,
+                )
+                self.assertIn("if: always()", summary)
+                self.assertIn("GITHUB_STEP_SUMMARY", summary)
+                self.assertNotIn(
+                    "ruby scripts/verification/validate_issue_763_tenant_snapshot.rb",
+                    kover,
+                )
+
     def test_rejects_missing_tenant_jdbc_contract_tokens(self):
         for workflow_path in (
             ".github/workflows/ci.yml",
