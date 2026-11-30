@@ -16,13 +16,24 @@ import io.bluetape4k.redis.lettuce.map.SuspendedMapWriter
 import io.bluetape4k.redis.lettuce.map.WriteMode
 import io.lettuce.core.codec.StringCodec
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import org.awaitility.kotlin.await
 import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
 
 class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
 
@@ -170,6 +181,58 @@ class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
     }
 
     @Test
+    fun `blocking close from a single-thread scope drains the write-behind worker`() = runSuspendIO {
+        Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { dispatcher ->
+            val scope = CoroutineScope(SupervisorJob() + dispatcher)
+            val writeStarted = CompletableDeferred<Unit>()
+            val writeFinished = CompletableDeferred<Unit>()
+            val allowWrite = CompletableDeferred<Unit>()
+            val written = ConcurrentHashMap<String, String>()
+            val map = newMap(
+                prefix = randomName(),
+                writer = object: SuspendedMapWriter<String, String> {
+                    override suspend fun write(map: Map<String, String>) {
+                        writeStarted.complete(Unit)
+                        allowWrite.await()
+                        written.putAll(map)
+                        writeFinished.complete(Unit)
+                    }
+
+                    override suspend fun delete(keys: Collection<String>) = Unit
+                },
+                writeMode = WriteMode.WRITE_BEHIND,
+                scope = scope,
+                writeBehindShutdownTimeout = Duration.ofSeconds(5),
+            )
+            val setJob = scope.launch { map.set("a", "alpha") }
+            val closeStarted = CompletableDeferred<Unit>()
+            var closeJob: Job? = null
+
+            try {
+                withTimeout(5.seconds) {
+                    writeStarted.await()
+                    setJob.join()
+                }
+                closeJob = scope.launch {
+                    closeStarted.complete(Unit)
+                    map.close()
+                }
+                withTimeout(5.seconds) { closeStarted.await() }
+                allowWrite.complete(Unit)
+                withTimeout(2.seconds) { writeFinished.await() }
+                withTimeout(5.seconds) { closeJob?.join() }
+
+                written shouldBeEqualTo mapOf("a" to "alpha")
+            } finally {
+                allowWrite.complete(Unit)
+                closeJob?.cancelAndJoin()
+                scope.cancel()
+                map.suspendClose()
+            }
+        }
+    }
+
+    @Test
     fun `write-behind failure is handled during suspendClose`() = runSuspendIO {
         val map = newMap(
             prefix = randomName(),
@@ -252,6 +315,8 @@ class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
         writeMode: WriteMode = WriteMode.NONE,
         writeBehindBatchSize: Int = 10,
         writeBehindDelay: Duration = Duration.ofMillis(10),
+        writeBehindShutdownTimeout: Duration = Duration.ofSeconds(5),
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     ): ExposedR2dbcLettuceSuspendedLoadedMap<String, String> =
         ExposedR2dbcLettuceSuspendedLoadedMap(
             client = redisClient,
@@ -263,9 +328,10 @@ class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
                     writeMode = writeMode,
                     writeBehindDelay = writeBehindDelay,
                     writeBehindBatchSize = writeBehindBatchSize,
-                    writeBehindShutdownTimeout = Duration.ofSeconds(5)
+                    writeBehindShutdownTimeout = writeBehindShutdownTimeout
                 ),
-            valueCodec = StringCodec.UTF8
+            scope = scope,
+            valueCodec = StringCodec.UTF8,
         )
 
     private fun collectingWriter(
