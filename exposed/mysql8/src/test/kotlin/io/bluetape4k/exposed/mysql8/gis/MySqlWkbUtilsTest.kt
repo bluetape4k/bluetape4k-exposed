@@ -1,14 +1,24 @@
 package io.bluetape4k.exposed.mysql8.gis
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
+import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldHaveSize
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.logging.KLogging
+import io.mockk.every
+import io.mockk.mockkConstructor
+import io.mockk.unmockkConstructor
 import org.junit.jupiter.api.Test
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.GeometryFactory
 import org.locationtech.jts.geom.PrecisionModel
+import org.locationtech.jts.io.WKBReader
+import org.slf4j.LoggerFactory
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -146,5 +156,33 @@ class MySqlWkbUtilsTest {
         val bytes = MySqlWkbUtils.buildMySqlInternalGeometry(point)
 
         bytes shouldHaveSize 4 + expectedWkbSize
+    }
+
+    @Test
+    fun `parseMySqlInternalGeometry 실패 로그는 WKB 예외 세부 정보를 포함하지 않는다`() {
+        val marker = "mysql-wkb-sensitive-marker"
+        val logger = LoggerFactory.getLogger(MySqlWkbUtils::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply {
+            context = logger.loggerContext
+            start()
+        }
+        logger.addAppender(appender)
+        mockkConstructor(WKBReader::class)
+        every { anyConstructed<WKBReader>().read(any<ByteArray>()) } throws IllegalArgumentException(marker)
+
+        try {
+            val failure = assertFailsWith<IllegalArgumentException> {
+                MySqlWkbUtils.parseMySqlInternalGeometry(ByteArray(5))
+            }
+            failure.message shouldBeEqualTo marker
+
+            val event = appender.list.single { it.formattedMessage.contains("WKB 파싱 실패") }
+            event.formattedMessage shouldNotContain marker
+            event.throwableProxy.shouldBeNull()
+        } finally {
+            unmockkConstructor(WKBReader::class)
+            logger.detachAppender(appender)
+            appender.stop()
+        }
     }
 }
