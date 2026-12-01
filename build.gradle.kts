@@ -1389,7 +1389,7 @@ val productionAbiProjects = publishableProjects
     .filterNot { it.name == "bluetape4k-exposed-bom" }
     .sortedBy(Project::getPath)
 
-val dependencyOnlyModuleNames = setOf("bluetape4k-exposed-r2dbc-dao")
+val dependencyOnlyModuleNames = emptySet<String>()
 
 check(productionAbiProjects.size == 46) {
     "Production ABI publication inventory must contain 46 JVM modules, found ${productionAbiProjects.size}"
