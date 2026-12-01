@@ -967,23 +967,20 @@ subprojects {
     }
 }
 
+val detektProjects = subprojects.filterNot { it.name == "bluetape4k-exposed-bom" }
+val detektAggregateValidation = tasks.register<VerifyDetektReportsTask>("verifyDetektReports") {
+    group = "verification"
+    description = "모든 subproject의 비어 있지 않은 Detekt XML 보고서를 검증한다."
+    reportDirectories.from(
+        detektProjects.map { project ->
+            project.layout.buildDirectory.dir("reports/detekt")
+        },
+    )
+}
+
 tasks.named<Detekt>("detekt") {
-    dependsOn(subprojects
-        .filterNot { it.name == "bluetape4k-exposed-bom" }
-        .map { it.tasks.named("detekt") })
-    doLast {
-        val reports = subprojects
-            .filterNot { it.name == "bluetape4k-exposed-bom" }
-            .flatMap { project ->
-                project.layout.buildDirectory.dir("reports/detekt").get().asFile
-                    .walkTopDown()
-                    .filter { it.isFile && it.extension == "xml" && it.length() > 0L }
-                    .toList()
-            }
-        check(reports.isNotEmpty()) {
-            "Detekt aggregate completed without any non-empty subproject XML report"
-        }
-    }
+    dependsOn(detektProjects.map { it.tasks.named("detekt") })
+    finalizedBy(detektAggregateValidation)
 }
 
 val exampleProjects = subprojects.filter { project ->
@@ -994,95 +991,43 @@ val exampleProjects = subprojects.filter { project ->
     relativePath.startsWith("examples/")
 }
 
-data class ExamplePatternRule(
-    val name: String,
-    val pattern: Regex,
-)
-
-val exampleProductionPatternRules = listOf(
-    ExamplePatternRule("production println", Regex("\\bprintln\\s*\\(")),
-    ExamplePatternRule("production System output", Regex("System\\.(out|err)")),
-    ExamplePatternRule("production non-null assertion", Regex("!!")),
-)
-val exampleTestPatternRules = listOf(
-    ExamplePatternRule(
-        "test raw assertion",
-        Regex("import\\s+(org\\.junit\\.jupiter\\.api\\.Assertions\\.assert|kotlin\\.test\\.assert)"),
-    ),
-)
-val ktorUuidPatternRule = ExamplePatternRule("Ktor production direct UUID", Regex("UUID\\.randomUUID\\s*\\("))
+val exampleDetektValidation = tasks.register<VerifyExampleDetektTask>("verifyExampleDetekt") {
+    group = "verification"
+    description = "모든 examples 프로젝트의 Detekt와 Kotlin 규칙을 검증한다."
+    exampleProjectPaths.set(exampleProjects.map(Project::getPath).toSet())
+    projectReportDirectories.putAll(
+        exampleProjects.associate { project ->
+            project.path to project.layout.buildDirectory.dir("reports/detekt").get().asFile.absolutePath
+        },
+    )
+    reportDirectories.from(
+        exampleProjects.map { project ->
+            project.layout.buildDirectory.dir("reports/detekt")
+        },
+    )
+    productionSources.from(
+        exampleProjects.map { project ->
+            project.fileTree(project.projectDir) {
+                include("src/main/**/*.kt")
+            }
+        },
+    )
+    testSources.from(
+        exampleProjects.map { project ->
+            project.fileTree(project.projectDir) {
+                include("src/test/**/*.kt")
+                include("src/*IntegrationTest/**/*.kt")
+            }
+        },
+    )
+    rootDirectoryPath.set(rootProject.rootDir.absolutePath)
+}
 
 tasks.register("exampleDetekt") {
     group = "verification"
     description = "모든 examples 프로젝트의 Detekt와 비어 있지 않은 XML 보고서를 검증한다."
     dependsOn(exampleProjects.map { it.tasks.named("detekt") })
-    doLast {
-        check(exampleProjects.isNotEmpty()) {
-            "Example Detekt aggregate has no examples projects"
-        }
-
-        val reportsByProject = exampleProjects.associateWith { project ->
-            project.layout.buildDirectory.dir("reports/detekt").get().asFile
-                .walkTopDown()
-                .filter { it.isFile && it.extension == "xml" && it.length() > 0L }
-                .toList()
-        }
-        val missingReports = reportsByProject
-            .filterValues { it.isEmpty() }
-            .keys
-            .map(Project::getPath)
-
-        check(missingReports.isEmpty()) {
-            "Example Detekt missing non-empty XML report for: ${missingReports.joinToString()}"
-        }
-        logger.lifecycle(
-            "Example Detekt analyzed projects: ${reportsByProject.keys.map(Project::getPath).joinToString()}"
-        )
-
-        val productionFiles = exampleProjects.flatMap { project ->
-            project.fileTree(project.projectDir) {
-                include("src/main/**/*.kt")
-            }.files
-        }
-        val testFiles = exampleProjects.flatMap { project ->
-            project.fileTree(project.projectDir) {
-                include("src/test/**/*.kt")
-                include("src/*IntegrationTest/**/*.kt")
-            }.files
-        }
-        val violations = buildList {
-            productionFiles.forEach { source ->
-                val relative = rootProject.rootDir.toPath().relativize(source.toPath()).toString()
-                val rules = exampleProductionPatternRules +
-                    if (relative.startsWith("examples/ktor-exposed-demo/")) {
-                        listOf(ktorUuidPatternRule)
-                    } else {
-                        emptyList()
-                    }
-                rules.forEach { rule ->
-                    source.readLines().forEachIndexed { index, line ->
-                        if (rule.pattern.containsMatchIn(line)) {
-                            add("${rule.name}: $relative:${index + 1}")
-                        }
-                    }
-                }
-            }
-            testFiles.forEach { source ->
-                val relative = rootProject.rootDir.toPath().relativize(source.toPath()).toString()
-                exampleTestPatternRules.forEach { rule ->
-                    source.readLines().forEachIndexed { index, line ->
-                        if (rule.pattern.containsMatchIn(line)) {
-                            add("${rule.name}: $relative:${index + 1}")
-                        }
-                    }
-                }
-            }
-        }
-        check(violations.isEmpty()) {
-            "Example Kotlin pattern violations:\n${violations.joinToString("\n")}"
-        }
-        logger.lifecycle("Example pattern rules passed: production=${productionFiles.size}, tests=${testFiles.size}")
-    }
+    finalizedBy(exampleDetektValidation)
 }
 
 tasks.named("detektBaseline") {
