@@ -95,7 +95,7 @@ abstract class SpringModulithJdbcCaffeineRepository<ID: Any, E: Serializable>(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.warn(e) {
+                log.warn {
                     "Cache event mapping failed. " +
                             "cacheName=$cacheName, mode=$cacheWriteMode, idType=${id::class.qualifiedName}, " +
                             "exceptionType=${e::class.qualifiedName}"
@@ -120,7 +120,7 @@ abstract class SpringModulithJdbcCaffeineRepository<ID: Any, E: Serializable>(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.warn(e) {
+            log.warn {
                 "Cache event publication failed. " +
                         "cacheName=$cacheName, mode=$cacheWriteMode, eventType=${event::class.qualifiedName}, " +
                         "exceptionType=${e::class.qualifiedName}"

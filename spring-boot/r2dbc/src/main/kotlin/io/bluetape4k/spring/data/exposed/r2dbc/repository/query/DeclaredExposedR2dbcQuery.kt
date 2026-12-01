@@ -352,7 +352,10 @@ internal class DeclaredExposedR2dbcQuery<R: Any, ID: Any>(
             @Suppress("UNCHECKED_CAST")
             resolveColumnType(value::class as KClass<Any>, defaultType = TextColumnType())
         } catch (e: Exception) {
-            log.warn(e) { "Cannot resolve column type for ${value::class.simpleName}, falling back to TextColumnType" }
+            log.warn {
+                "Cannot resolve column type for ${value::class.simpleName}, " +
+                        "falling back to TextColumnType, exceptionType=${e::class.qualifiedName}"
+            }
             TextColumnType()
         }
         val normalized = if (columnType is TextColumnType && value !is String) value.toString() else value

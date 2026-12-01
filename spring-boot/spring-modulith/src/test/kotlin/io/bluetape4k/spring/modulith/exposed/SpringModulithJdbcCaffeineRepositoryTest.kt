@@ -1,10 +1,15 @@
 package io.bluetape4k.spring.modulith.exposed
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.bluetape4k.assertions.shouldBeEqualTo
+import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldHaveSize
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.concurrent.await
 import io.bluetape4k.exposed.cache.CacheWriteMode
 import io.bluetape4k.exposed.cache.LocalCacheConfig
@@ -29,6 +34,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.spring7.transaction.SpringTransactionManager
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.SmartInitializingSingleton
@@ -36,6 +42,7 @@ import org.springframework.beans.factory.getBean
 import org.springframework.boot.WebApplicationType
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.boot.builder.SpringApplicationBuilder
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -45,6 +52,7 @@ import org.springframework.modulith.events.core.EventSerializer
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.utility.Base58
+import org.slf4j.LoggerFactory
 import java.io.Serializable
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -113,6 +121,54 @@ class SpringModulithJdbcCaffeineRepositoryTest: AbstractExposedTest() {
             awaitCondition { repository.validateConsistency().queueDepth == 0 }
             listenerState.events shouldHaveSize 1
             listenerState.events.single().actorId shouldBeEqualTo actor.id
+        }
+    }
+
+    @Test
+    fun `mapping and publication failures omit exception details from logs`() {
+        val mappingMarker = "spring-modulith-mapping-sensitive-marker"
+        val publicationMarker = "spring-modulith-publication-sensitive-marker"
+        val logger = LoggerFactory.getLogger(SpringModulithJdbcCaffeineRepository::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply {
+            context = logger.loggerContext
+            start()
+        }
+        logger.addAppender(appender)
+
+        try {
+            val table = CacheActorTable("CACHE_ACTOR_LOG_${System.nanoTime()}".take(48))
+            val config = LocalCacheConfig(
+                keyPrefix = "spring-modulith-log-test",
+                writeMode = CacheWriteMode.WRITE_THROUGH,
+            )
+            val record = CacheActorRecord(id = 1L, name = "sentinel")
+            val mappingFailureRepository = CacheActorRepository(
+                table = table,
+                config = config,
+                events = ApplicationEventPublisher { _ -> },
+                transactionOperations = null,
+                eventFactory = { _, _ -> throw IllegalStateException(mappingMarker) },
+            )
+            val publicationFailureRepository = CacheActorRepository(
+                table = table,
+                config = config,
+                events = ApplicationEventPublisher { _ -> throw IllegalStateException(publicationMarker) },
+                transactionOperations = null,
+            )
+
+            mappingFailureRepository.publishAfterPersistedForTest(record.id, record)
+            publicationFailureRepository.publishAfterPersistedForTest(record.id, record)
+
+            val failureLogs = appender.list.filter { it.formattedMessage.contains("Cache event") }
+            failureLogs shouldHaveSize 2
+            failureLogs.forEach { event ->
+                event.formattedMessage shouldNotContain mappingMarker
+                event.formattedMessage shouldNotContain publicationMarker
+                event.throwableProxy.shouldBeNull()
+            }
+        } finally {
+            logger.detachAppender(appender)
+            appender.stop()
         }
     }
 
@@ -239,7 +295,8 @@ class SpringModulithJdbcCaffeineRepositoryTest: AbstractExposedTest() {
         override val table: CacheActorTable,
         config: LocalCacheConfig,
         events: org.springframework.context.ApplicationEventPublisher,
-        transactionOperations: TransactionTemplate,
+        transactionOperations: TransactionTemplate?,
+        private val eventFactory: (Long, CacheActorRecord) -> Any? = { id, _ -> CacheActorUpdatedEvent(actorId = id) },
     ): SpringModulithJdbcCaffeineRepository<Long, CacheActorRecord>(
         config,
         events,
@@ -262,8 +319,11 @@ class SpringModulithJdbcCaffeineRepositoryTest: AbstractExposedTest() {
 
         override fun extractId(entity: CacheActorRecord): Long = entity.id
 
-        override fun toDomainEvent(id: Long, entity: CacheActorRecord): Any =
-            CacheActorUpdatedEvent(actorId = id)
+        override fun toDomainEvent(id: Long, entity: CacheActorRecord): Any? = eventFactory(id, entity)
+
+        fun publishAfterPersistedForTest(id: Long, entity: CacheActorRecord) {
+            afterPersisted(id, entity)
+        }
     }
 
     class CacheActorListenerState {

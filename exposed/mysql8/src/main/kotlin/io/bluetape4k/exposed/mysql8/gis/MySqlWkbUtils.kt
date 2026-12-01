@@ -54,7 +54,10 @@ object MySqlWkbUtils: KLogging() {
         val geometry = runCatching {
             WKBReader().read(wkb)
         }.onFailure { e ->
-            log.warn(e) { "WKB 파싱 실패: srid=$srid, wkbSize=${wkb.size}" }
+            log.warn {
+                "WKB 파싱 실패: srid=$srid, wkbSize=${wkb.size}, " +
+                        "exceptionType=${e::class.qualifiedName}"
+            }
         }.getOrThrow()
         geometry.srid = srid
         return geometry
