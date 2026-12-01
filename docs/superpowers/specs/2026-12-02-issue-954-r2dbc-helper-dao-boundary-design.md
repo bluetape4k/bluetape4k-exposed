@@ -293,9 +293,9 @@ publish를 시작하지 않는다.
 
 - **SPW-01 — PASS:** artifact kind(설계), 독자(maintainer·구현자·reviewer), 한국어 범위, 기준 ref, issue/PR 식별자, source/POM/ABI 근거와 미확정 범위를 기록했다.
 - **SPW-02 — PASS:** 문제, 경계, 대안, 결정, migration, 실패 모드, rollback, acceptance, 후속 순서와 담당 issue를 포함했다.
-- **SPW-03 — PASS:** 한국어 기술 문체를 적용하고 API·식별자·명령·경로·URL·버전·불확실성을 보존했다. 자연스러움 checklist와 용어 audit은 최종 read-back에서 실행한다.
+- **SPW-03 — PASS:** 한국어 기술 문체와 자연스러움 checklist를 적용하고 API·식별자·명령·경로·URL·버전·불확실성을 보존했다. 용어 audit 결과는 `findings: []`다.
 - **SPW-04 — PASS:** 현재 `origin/develop` source, ABI dump, generated POM, existing fixture, live #954/#962를 대조했다.
-- **SPW-05 — PENDING:** 최종 Markdown read-back, `git diff --check`, Korean terminology audit, commit·push 후 issue comment read-back을 완료하면 PASS로 갱신한다.
+- **SPW-05 — PASS:** 최종 Markdown을 다시 읽고 제목·표·목록·코드 블록·링크를 확인했다. `git diff --check`, Korean terminology audit, commit·push와 #954 issue comment read-back을 완료했다.
 
 ## Korean naturalness checklist
 
