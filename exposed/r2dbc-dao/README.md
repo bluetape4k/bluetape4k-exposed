@@ -2,7 +2,7 @@
 
 English | [한국어](./README.ko.md)
 
-`bluetape4k-exposed-r2dbc-dao` is a dependency-only integration module for the experimental R2DBC DAO shipped by JetBrains Exposed 1.6.1. It keeps that DAO dependency path separate from the existing JDBC DAO modules. This module targets the `2.2.0` development line and is not included in the stable `2.1.0` release.
+`bluetape4k-exposed-r2dbc-dao` integrates the experimental R2DBC DAO shipped by JetBrains Exposed 1.6.1. It keeps that DAO dependency path separate from the existing JDBC DAO modules and adds a caller-owned transaction helper. This module targets the `2.2.0` development line and is not included in the stable `2.1.0` release.
 
 ## Add the dependency
 
@@ -20,7 +20,7 @@ The published module exposes `org.jetbrains.exposed:exposed-dao-r2dbc:1.6.1`, Ex
 
 ## Use the experimental DAO API
 
-The upstream API requires `ExperimentalR2dbcDaoApi` opt-in. Keep DAO work and relationship `Flow` collection inside the same `suspendTransaction`:
+The upstream API requires `ExperimentalR2dbcDaoApi` opt-in. Keep DAO work and relationship `Flow` collection inside the same `withTransaction` block:
 
 ```kotlin
 @file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
@@ -29,8 +29,9 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntity
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntityClass
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
-import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.toList
 
@@ -57,8 +58,8 @@ class Post(id: EntityID<Long>) : LongEntity(id) {
     var user by User referencedOn Posts.user
 }
 
-suspend fun createPost(database: org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase) =
-    suspendTransaction(db = database) {
+suspend fun createPost(database: R2dbcDatabase) =
+    ExposedR2dbcDaoSupport(database).withTransaction {
         SchemaUtils.create(Users, Posts)
         val user = User.newSuspend { name = "Ada" }
         Post.newSuspend {
@@ -74,16 +75,40 @@ suspend fun createPost(database: org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase) =
 
 `newSuspend` returns after the generated ID is available. Relationship collections are `Flow` values; collect them before the transaction closes.
 
+## Use the caller-owned transaction helper
+
+`ExposedR2dbcDaoSupport` stores the application-owned `R2dbcDatabase` and delegates transaction execution to Exposed without creating or closing the `ConnectionFactory`, pool, or database registration:
+
+```kotlin
+@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
+
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.r2dbc.spi.IsolationLevel
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+
+suspend fun loadPosts(database: R2dbcDatabase): List<String> =
+    ExposedR2dbcDaoSupport(database).withTransaction(
+        transactionIsolation = IsolationLevel.READ_COMMITTED,
+        readOnly = true,
+    ) {
+        val user = User.all().toList().firstOrNull() ?: return@withTransaction emptyList()
+        user.posts.toList().map { it.title }
+    }
+```
+
+The caller owns database and pool shutdown. Exposed performs nested-transaction handling, retry, rollback, connection return, and cancellation cleanup. Reuse the same helper or `R2dbcDatabase` for later transactions; do not close it from the statement block.
+
 ## Attach an entity in another transaction
 
 `attach()` connects an entity loaded by one transaction to the entity cache used by another transaction:
 
 ```kotlin
-val detached = suspendTransaction(db = database) {
+val support = ExposedR2dbcDaoSupport(database)
+val detached = support.withTransaction {
     User.newSuspend { name = "Ada" }
 }
 
-suspendTransaction(db = database) {
+support.withTransaction {
     User.attach(detached)
     detached.name = "Ada Lovelace"
 }
@@ -97,4 +122,4 @@ Keep JDBC DAO and R2DBC DAO dependencies in separate consumer modules and source
 
 ## Experimental API and lifecycle limits
 
-JetBrains marks the R2DBC DAO API experimental. It can change incompatibly in a patch release, so recompile and rerun consumer tests when upgrading Exposed. This integration adds no wrapper API or production classes. The application owns the connection factory or pool, transaction boundaries, driver configuration, and resource shutdown. Cancellation and rollback behavior must be verified with the selected driver and database.
+JetBrains marks the R2DBC DAO API experimental. It can change incompatibly in a patch release, so recompile and rerun consumer tests when upgrading Exposed. `ExposedR2dbcDaoSupport` is the production wrapper API: it accepts `transactionIsolation` (`null` uses Exposed's default) and `readOnly` (default `false`), then delegates both settings and the suspend statement to Exposed. The application owns the connection factory or pool, `R2dbcDatabase`, driver configuration, and resource shutdown. Cancellation and rollback behavior must be verified with the selected driver and database.

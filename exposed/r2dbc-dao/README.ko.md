@@ -2,7 +2,7 @@
 
 [English](./README.md) | 한국어
 
-`bluetape4k-exposed-r2dbc-dao`는 JetBrains Exposed 1.6.1의 실험 R2DBC DAO를 사용할 수 있도록 의존성만 제공하는 연동 모듈이다. 기존 JDBC DAO 모듈과 의존 경로를 분리한다. 이 모듈은 `2.2.0` 개발 버전 계열 대상이며 안정판 `2.1.0`에는 포함되지 않는다.
+`bluetape4k-exposed-r2dbc-dao`는 JetBrains Exposed 1.6.1의 실험 R2DBC DAO를 연동하는 모듈이다. 기존 JDBC DAO 모듈과 의존 경로를 분리하고, 호출자가 소유한 데이터베이스를 사용하는 transaction helper를 제공한다. 이 모듈은 `2.2.0` 개발 버전 계열 대상이며 안정판 `2.1.0`에는 포함되지 않는다.
 
 ## 의존성 추가
 
@@ -20,7 +20,7 @@ dependencies {
 
 ## 실험 DAO API 사용
 
-JetBrains의 API를 사용하려면 `ExperimentalR2dbcDaoApi` 옵트인을 선언한다. DAO 작업과 관계 `Flow` 수집은 같은 `suspendTransaction` 안에서 끝낸다.
+JetBrains의 API를 사용하려면 `ExperimentalR2dbcDaoApi` 옵트인을 선언한다. DAO 작업과 관계 `Flow` 수집은 같은 `withTransaction` 블록 안에서 끝낸다.
 
 ```kotlin
 @file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
@@ -31,8 +31,9 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntity
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntityClass
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
-import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 
 object Users : LongIdTable("users") {
     val name = varchar("name", 100)
@@ -57,8 +58,8 @@ class Post(id: EntityID<Long>) : LongEntity(id) {
     var user by User referencedOn Posts.user
 }
 
-suspend fun createPost(database: org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase) =
-    suspendTransaction(db = database) {
+suspend fun createPost(database: R2dbcDatabase) =
+    ExposedR2dbcDaoSupport(database).withTransaction {
         SchemaUtils.create(Users, Posts)
         val user = User.newSuspend { name = "Ada" }
         Post.newSuspend {
@@ -74,16 +75,40 @@ suspend fun createPost(database: org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase) =
 
 `newSuspend`는 자동 생성된 ID를 확인할 수 있는 시점에 반환한다. 관계 목록은 `Flow`이므로 트랜잭션이 끝나기 전에 수집한다.
 
+## caller-owned transaction helper 사용
+
+`ExposedR2dbcDaoSupport`는 애플리케이션이 소유한 `R2dbcDatabase`를 저장하고, `ConnectionFactory`, pool 또는 데이터베이스 등록을 생성하거나 닫지 않은 채 Exposed에 트랜잭션 실행을 위임한다.
+
+```kotlin
+@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
+
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.r2dbc.spi.IsolationLevel
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+
+suspend fun loadPosts(database: R2dbcDatabase): List<String> =
+    ExposedR2dbcDaoSupport(database).withTransaction(
+        transactionIsolation = IsolationLevel.READ_COMMITTED,
+        readOnly = true,
+    ) {
+        val user = User.all().toList().firstOrNull() ?: return@withTransaction emptyList()
+        user.posts.toList().map { it.title }
+    }
+```
+
+database와 pool 종료는 호출자가 맡는다. Exposed가 중첩 transaction, retry, rollback, connection 반환과 취소 시 정리를 수행한다. 같은 helper 또는 `R2dbcDatabase`를 후속 transaction에 재사용하고 statement 블록에서 닫지 않는다.
+
 ## 다른 트랜잭션에서 Entity 연결
 
 `attach()`는 한 트랜잭션에서 읽은 엔티티를 다른 트랜잭션의 엔티티 캐시에 연결한다.
 
 ```kotlin
-val detached = suspendTransaction(db = database) {
+val support = ExposedR2dbcDaoSupport(database)
+val detached = support.withTransaction {
     User.newSuspend { name = "Ada" }
 }
 
-suspendTransaction(db = database) {
+support.withTransaction {
     User.attach(detached)
     detached.name = "Ada Lovelace"
 }
@@ -97,4 +122,4 @@ JDBC DAO와 R2DBC DAO 의존성은 별도 소비 모듈과 소스 세트에 둔�
 
 ## 실험 API와 생명 주기 제약
 
-JetBrains는 R2DBC DAO API를 실험 기능으로 표시한다. patch 버전에서도 호환되지 않는 변경이 생길 수 있으므로 Exposed를 업그레이드할 때 소비 코드를 다시 컴파일하고 테스트한다. 이 모듈은 wrapper API나 production class를 추가하지 않는다. connection factory 또는 pool, 트랜잭션 경계, 드라이버 설정과 자원 종료는 애플리케이션 책임이다. 취소와 rollback 동작은 선택한 드라이버 및 데이터베이스 조합으로 검증한다.
+JetBrains는 R2DBC DAO API를 실험 기능으로 표시한다. patch 버전에서도 호환되지 않는 변경이 생길 수 있으므로 Exposed를 업그레이드할 때 소비 코드를 다시 컴파일하고 테스트한다. `ExposedR2dbcDaoSupport`는 production wrapper API로서 `transactionIsolation`(`null`이면 Exposed 기본값)과 `readOnly`(기본값 `false`)를 받아 suspend statement와 함께 Exposed에 위임한다. connection factory 또는 pool, `R2dbcDatabase`, 드라이버 설정과 자원 종료는 애플리케이션 책임이다. 취소와 rollback 동작은 선택한 드라이버 및 데이터베이스 조합으로 검증한다.
