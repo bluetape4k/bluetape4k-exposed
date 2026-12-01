@@ -257,7 +257,7 @@ repositories {
 <!-- migration-guide:heading:availability -->
 #### 제공 범위
 
-JetBrains Exposed 1.5.0은 Gradle migration plugin과 JDBC/R2DBC
+JetBrains Exposed 1.6.1은 Gradle migration plugin과 JDBC/R2DBC
 `MigrationUtils` API를 제공합니다. 여기서 설명하는 `migrationDriftTest` task와
 CI 검증은 `develop`에서 사용할 수 있고 bluetape4k-exposed 1.12.0부터
 배포됩니다. 자세한 내용은
@@ -284,7 +284,7 @@ build file에 복사하지 마세요.
 
 ```kotlin
 plugins {
-    id("org.jetbrains.exposed.plugin") version "1.5.0"
+    id("org.jetbrains.exposed.plugin") version "1.6.1"
 }
 
 val migrationJdbcUrl = providers.environmentVariable("MIGRATION_JDBC_URL")
@@ -351,7 +351,7 @@ Demo V1 파일은 이름을 고정한 repository fixture입니다. 기여자는 
 다시 생성하고 교체할 수 있지만, application에서 이 naming 정책을 따라서는 안
 됩니다. Demo 검증에는 Gradle wrapper와 H2 JDBC driver만 필요하며 결과는 두 demo
 migration directory에 기록됩니다. 제한된 directory의 status가 깨끗하면 Exposed
-중앙 catalog가 선택한 Exposed 1.5.0이 repository drift 없이 fixture를 다시
+중앙 catalog가 선택한 Exposed 1.6.1이 repository drift 없이 fixture를 다시
 만들었다는 뜻입니다. 임의의 application migration이 안전하다는 뜻은 아닙니다.
 
 중앙 catalog가 바뀌면 `settings.gradle.kts`와 `.github/workflows/ci.yml`의

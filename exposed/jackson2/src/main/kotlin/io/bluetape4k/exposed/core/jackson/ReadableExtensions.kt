@@ -70,7 +70,7 @@ inline fun <reified T: Any> Readable.getJacksonOrNull(
     index: Int,
     serializer: JacksonSerializer = DefaultJacksonSerializer,
 ): T? {
-    return get(index)?.let { deserializeOrNull(it, serializer) } 
+    return get(index)?.let { deserializeOrNull(it, serializer) }
 }
 
 /**

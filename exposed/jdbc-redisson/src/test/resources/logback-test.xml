@@ -18,7 +18,7 @@
     <logger name="io.bluetape4k.exposed.redisson" level="DEBUG"/>
     <logger name="io.bluetape4k.exposed.jdbc" level="DEBUG"/>
     <logger name="io.bluetape4k.redis.redisson" level="DEBUG"/>
-    
+
     <logger name="org.jetbrains.exposed" level="INFO"/>
     <logger name="Exposed" level="INFO"/>
 

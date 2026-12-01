@@ -64,7 +64,10 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
     private val ttlSeconds = config.ttl.seconds
 
     private val ownedJob = SupervisorJob(parent = scope.coroutineContext[Job])
-    private val ownedScope = CoroutineScope(scope.coroutineContext + ownedJob)
+    // 호출자 scope는 lifecycle parent로 유지하되 dispatcher는 상속하지 않습니다.
+    // 호출자의 유일한 dispatcher 스레드에서 blocking Closeable.close()가 호출되어도
+    // 해당 스레드가 대기하는 동안 write-behind worker가 큐를 비울 수 있어야 합니다.
+    private val ownedScope = CoroutineScope(scope.coroutineContext + Dispatchers.IO + ownedJob)
 
     private val writeBehindChannel: Channel<Triple<K, V, Int>>? =
         if (config.writeMode == WriteMode.WRITE_BEHIND) {
@@ -307,7 +310,7 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
     }
 
     override fun close() {
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             suspendClose()
         }
     }

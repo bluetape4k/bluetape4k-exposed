@@ -24,6 +24,17 @@ class ExposedBlobExtensionsTest {
     }
 
     @Test
+    fun `지정한 Charset으로 인코딩한 bytes를 ExposedBlob에 보존한다`() {
+        val charset = Charsets.ISO_8859_1
+        val text = "Café"
+        val expectedBytes = text.toByteArray(charset)
+        val blob = text.toExposedBlob(charset)
+
+        blob.toByteArray() shouldBeEqualTo expectedBytes
+        String(blob.toByteArray(), charset) shouldBeEqualTo text
+    }
+
+    @Test
     fun `빈 문자열을 ExposedBlob으로 변환하면 bytes 가 비어 있다`() {
         val blob = "".toExposedBlob()
 
@@ -66,6 +77,6 @@ class ExposedBlobExtensionsTest {
         val bytes = Fakers.faker.random().nextRandomBytes(Random.nextInt(512, 1024))
         val blob = bytes.toExposedBlob()
 
-        blob.toInputStream().readBytes() shouldContentEqual bytes 
+        blob.toInputStream().readBytes() shouldContentEqual bytes
     }
 }

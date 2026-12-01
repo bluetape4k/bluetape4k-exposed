@@ -121,7 +121,7 @@ class OrderRoutesTest {
         val body = response.bodyAsText()
 
         response.headers[HttpHeaders.ContentType]?.startsWith("application/json").shouldBeTrue()
-        
+
         Json.parseToJsonElement(body).jsonObject.keys shouldBeEqualTo
                 setOf("orderId", "status", "updatedAt", "eventPublished")
 

@@ -33,7 +33,10 @@ fun JdbcTransaction.execCreateMissingTablesAndColumns(vararg tables: Table) {
         }
         SchemaUtils.create(*missingTables.toTypedArray())
     }.onFailure { ex ->
-        log.error(ex) { "누락 테이블 생성 중 예외가 발생했습니다. tables=${tables.joinToString { it.tableName }}" }
+        log.error {
+            "누락 테이블 생성 중 예외가 발생했습니다. " +
+                    "tables=${tables.joinToString { it.tableName }}, exceptionType=${ex::class.qualifiedName}"
+        }
     }
 
     runCatching {
@@ -43,7 +46,10 @@ fun JdbcTransaction.execCreateMissingTablesAndColumns(vararg tables: Table) {
                 exec(sql)
             }
     }.onFailure { ex ->
-        log.error(ex) { "마이그레이션 SQL 생성/실행 중 예외가 발생했습니다. tables=${tables.joinToString { it.tableName }}" }
+        log.error {
+            "마이그레이션 SQL 생성/실행 중 예외가 발생했습니다. " +
+                    "tables=${tables.joinToString { it.tableName }}, exceptionType=${ex::class.qualifiedName}"
+        }
     }
 
     SchemaUtils

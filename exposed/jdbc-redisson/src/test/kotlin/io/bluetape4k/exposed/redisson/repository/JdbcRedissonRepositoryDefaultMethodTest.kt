@@ -108,7 +108,7 @@ class JdbcRedissonRepositoryDefaultMethodTest {
         repository.invalidateByPattern("user:*", 20) shouldBeEqualTo 1L
 
         verify(exactly = 1) { cache.keySet("user:*", 20) }
-        verify(exactly = 1) { cache.fastRemove(1L, 2L) } 
+        verify(exactly = 1) { cache.fastRemove(1L, 2L) }
     }
 
     @Test

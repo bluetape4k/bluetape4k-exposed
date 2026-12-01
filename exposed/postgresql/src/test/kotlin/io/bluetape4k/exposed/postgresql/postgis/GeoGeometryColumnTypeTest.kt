@@ -422,7 +422,7 @@ class GeoGeometryColumnTypeTest: AbstractExposedTest() {
                 .where { GeometryPairs.geomA.stContains(GeometryPairs.geomB) }
                 .map { it[GeometryPairs.name] }
                 .onEach { log.debug { "name=$it" } }
-            
+
             containsNames shouldHaveSize 1
             containsNames.single() shouldBeEqualTo "포함"
 

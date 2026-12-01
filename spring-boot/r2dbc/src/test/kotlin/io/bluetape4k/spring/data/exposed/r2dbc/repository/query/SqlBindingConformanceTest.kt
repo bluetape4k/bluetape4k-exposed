@@ -1,16 +1,27 @@
 package io.bluetape4k.spring.data.exposed.r2dbc.repository.query
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeInstanceOf
+import io.bluetape4k.assertions.shouldBeNull
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.assertions.shouldStartWith
 import io.bluetape4k.logging.KLogging
 import io.bluetape4k.logging.debug
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import org.jetbrains.exposed.v1.core.InternalApi
+import org.jetbrains.exposed.v1.core.resolveColumnType
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import java.lang.reflect.InvocationTargetException
+import kotlin.reflect.KClass
 
 /**
  * 양쪽 adapter에 동일한 SQL corpus를 적용하는 바인더 경계 검증입니다.
@@ -66,5 +77,35 @@ class SqlBindingConformanceTest {
             error.cause.shouldBeInstanceOf<IllegalArgumentException>()
             error.cause?.message shouldStartWith "Query placeholder index out of bounds:"
         }
+    }
+
+    @OptIn(InternalApi::class)
+    @Test
+    fun `column type fallback omits exception details from logs`() {
+        val marker = "r2dbc-column-type-sensitive-marker"
+        val logger = LoggerFactory.getLogger(DeclaredExposedR2dbcQuery::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply {
+            context = logger.loggerContext
+            start()
+        }
+        logger.addAppender(appender)
+        mockkStatic("org.jetbrains.exposed.v1.core.ColumnTypeKt")
+        every { resolveColumnType<Any>(any<KClass<Any>>(), any()) } throws IllegalStateException(marker)
+
+        try {
+            bind("SELECT ?1", arrayOf(UnsupportedSqlArgument()))
+
+            val event = appender.list.single { it.formattedMessage.contains("Cannot resolve column type") }
+            event.formattedMessage shouldNotContain marker
+            event.throwableProxy.shouldBeNull()
+        } finally {
+            unmockkStatic("org.jetbrains.exposed.v1.core.ColumnTypeKt")
+            logger.detachAppender(appender)
+            appender.stop()
+        }
+    }
+
+    private class UnsupportedSqlArgument {
+        override fun toString(): String = "safe-fallback-value"
     }
 }

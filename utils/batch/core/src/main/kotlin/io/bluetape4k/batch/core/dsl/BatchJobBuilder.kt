@@ -122,7 +122,7 @@ class BatchJobBuilder(private val name: String) {
     fun build(): BatchJob {
         name.requireValidBatchName("name")
         _steps.requireNotEmpty { "최소 1개의 step이 필요합니다 — job='$name'" }
-        
+
         return BatchJob(
             name = name,
             params = _params,

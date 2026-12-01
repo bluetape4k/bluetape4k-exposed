@@ -154,7 +154,7 @@ class TinkColumnTypeTest: AbstractExposedTest() {
                 .selectAll()
                 .where { rawTable.id eq id }
                 .single()[rawTable.leftSecret]
-            
+
             rawTable.update({ rawTable.id eq id }) {
                 it[rightSecret] = leftCipherText
             }
@@ -438,7 +438,7 @@ class TinkColumnTypeTest: AbstractExposedTest() {
                 .selectAll()
                 .where { roomyTable.id eq id }
                 .single()
-            
+
             row[roomyTable.secret] shouldBeEqualTo longEmail
         }
     }
@@ -466,7 +466,7 @@ class TinkColumnTypeTest: AbstractExposedTest() {
             multiRowTable.selectAll().where { multiRowTable.email eq email2 }.count() shouldBeEqualTo 1L
             multiRowTable.selectAll()
                 .where { multiRowTable.email eq email2 }
-                .single()[multiRowTable.email] shouldBeEqualTo email2 
+                .single()[multiRowTable.email] shouldBeEqualTo email2
         }
     }
 

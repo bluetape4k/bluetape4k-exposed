@@ -457,7 +457,7 @@ class JacksonBColumnTest: AbstractExposedTest() {
 
                 defaultTester.selectAll().single().also {
                     log.debug { "row=$it" }
-                    
+
                     it[defaultTester.user1].name shouldBeEqualTo defaultUser.name
                     it[defaultTester.user1].team shouldBeEqualTo defaultUser.team
 

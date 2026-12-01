@@ -223,7 +223,7 @@ class LocalCacheConfigTest {
 
         log.debug { "original=$original" }
         log.debug { "restored=$restored" }
-        
+
         restored.keyPrefix shouldBeEqualTo original.keyPrefix
         restored.maximumSize shouldBeEqualTo original.maximumSize
         restored.expireAfterWrite shouldBeEqualTo original.expireAfterWrite

@@ -81,7 +81,7 @@ class ProductControllerTest {
             .responseBody
             .orEmpty()
             .onEach { log.debug { "product=$it" } }
-        
+
         products shouldHaveSize 3
     }
 
@@ -106,7 +106,7 @@ class ProductControllerTest {
             .responseBody
             .orEmpty()
             .onEach { log.debug { "product=$it" } }
-        
+
         products shouldHaveSize 3
     }
 

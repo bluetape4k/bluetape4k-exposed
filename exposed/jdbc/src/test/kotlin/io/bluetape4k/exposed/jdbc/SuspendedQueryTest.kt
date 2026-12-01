@@ -1,6 +1,7 @@
 package io.bluetape4k.exposed.jdbc
 
 import io.bluetape4k.assertions.assertFailsWith
+import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldHaveSize
@@ -167,6 +168,35 @@ class SuspendedQueryTest: AbstractExposedTest() {
     private object StringIdTable: Table("string_id_items") {
         val id = varchar("id", 64)
         val name = varchar("name", 255)
+    }
+
+    private object SignedIdTable: Table("signed_id_items") {
+        val id = integer("id")
+        val name = varchar("name", 255)
+    }
+
+    @ParameterizedTest
+    @MethodSource(ENABLE_DIALECTS_METHOD)
+    fun `ASC와 DESC 배치 조회는 0 이하 Int ID를 누락하지 않는다`(testDB: TestDB) = runSuspendIO {
+        withTablesSuspending(testDB, SignedIdTable) {
+            listOf(-1, 0, 1).forEach { id ->
+                SignedIdTable.insert {
+                    it[SignedIdTable.id] = id
+                    it[SignedIdTable.name] = "item-$id"
+                }
+            }
+
+            suspend fun fetchIds(sortOrder: SortOrder): List<Int> = SignedIdTable
+                .select(SignedIdTable.id)
+                .fetchBatchedResultFlow(batch = 2, sortOrder = sortOrder)
+                .flatMapConcat { rows ->
+                    rows.asFlow().map { it[SignedIdTable.id] }
+                }
+                .toList()
+
+            fetchIds(SortOrder.ASC) shouldBeEqualTo listOf(-1, 0, 1)
+            fetchIds(SortOrder.DESC) shouldBeEqualTo listOf(1, 0, -1)
+        }
     }
 
     @ParameterizedTest
