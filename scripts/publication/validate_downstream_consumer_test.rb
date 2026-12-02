@@ -93,6 +93,14 @@ class ValidateDownstreamConsumerTest < Minitest::Test
     assert_includes(source, '"dependencyVerificationMetadata" => verification_status')
   end
 
+  def test_validator_requires_the_caller_owned_transaction_production_api
+    source = File.read(SOURCE_PATH)
+
+    assert_includes(source, '"io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcDaoSupport.class"')
+    assert_includes(source, "R2DBC DAO JAR is missing production API classes")
+    refute_includes(source, "dependency-only R2DBC DAO JAR contains classes")
+  end
+
   def test_validator_report_requires_gradle_metadata_without_pom_fallback
     source = File.read(SOURCE_PATH)
 
