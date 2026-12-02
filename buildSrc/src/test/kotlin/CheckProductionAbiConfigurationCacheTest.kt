@@ -71,9 +71,9 @@ class CheckProductionAbiConfigurationCacheTest {
         assertContains(report, "actualDumps=46/46")
         assertContains(report, "orphanBaselines=0")
         assertContains(report, "orphanActuals=0")
-        assertContains(report, "emptyBaselines=1")
-        assertContains(report, "emptyActualDumps=1")
-        assertContains(report, "dependencyOnlyModules=1")
+        assertContains(report, "emptyBaselines=0")
+        assertContains(report, "emptyActualDumps=0")
+        assertContains(report, "dependencyOnlyModules=0")
         assertContains(report, "bluetape4k-exposed-r2dbc-dao")
         assertEquals(46, report.lineSequence().drop(8).filter(String::isNotBlank).count())
     }
