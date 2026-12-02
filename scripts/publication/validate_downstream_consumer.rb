@@ -415,7 +415,13 @@ Dir.mktmpdir("bluetape4k-exposed-downstream-consumer") do |root|
   jar_listing, jar_error, jar_status = Open3.capture3("jar", "tf", staged_r2dbc_dao_jar)
   abort_with("cannot inspect staged R2DBC DAO JAR: #{jar_error}") unless jar_status.success?
   jar_classes = jar_listing.lines.map(&:strip).grep(/\.class\z/)
-  abort_with("dependency-only R2DBC DAO JAR contains classes: #{jar_classes.inspect}") unless jar_classes.empty?
+  required_jar_classes = [
+    "io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcDaoSupport.class",
+  ]
+  missing_jar_classes = required_jar_classes - jar_classes
+  unless missing_jar_classes.empty?
+    abort_with("R2DBC DAO JAR is missing production API classes: #{missing_jar_classes.inspect}")
+  end
 
   dependency_catalog_version = managed_catalog_value(ROOT, "kotlin")
   r2dbc_h2_version = managed_catalog_value(ROOT, "r2dbc-h2")
