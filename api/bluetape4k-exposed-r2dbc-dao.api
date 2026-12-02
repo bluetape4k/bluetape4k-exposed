@@ -5,3 +5,44 @@ public final class io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcDaoSupport {
 	public static synthetic fun withTransaction$default (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcDaoSupport;Lio/r2dbc/spi/IsolationLevel;ZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public abstract interface class io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository {
+	public fun attach (Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun attach$default (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun count (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun count (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun delete (Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun deleteById (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun exists (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun existsById (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findAll ()Lkotlinx/coroutines/flow/Flow;
+	public fun findAll (Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public fun findAllAsList (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findAllAsList (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findById (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findByIdOrNull (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getEntityClass ()Lorg/jetbrains/exposed/v1/dao/r2dbc/EntityClass;
+	public fun newSuspend (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun newSuspend (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun save (Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;)Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;
+}
+
+public final class io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository$DefaultImpls {
+	public static fun attach (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun attach$default (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun count (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun count (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun delete (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun deleteById (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun exists (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun existsById (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun findAll (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;)Lkotlinx/coroutines/flow/Flow;
+	public static fun findAll (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public static fun findAllAsList (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun findAllAsList (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun findById (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun findByIdOrNull (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun newSuspend (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun newSuspend (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun save (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;)Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;
+}
+
