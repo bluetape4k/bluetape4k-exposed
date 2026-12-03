@@ -1,9 +1,12 @@
 package io.bluetape4k.exposed.r2dbc.dao
 
+import io.bluetape4k.assertions.assertFailsWith
+import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import io.bluetape4k.assertions.shouldBeTrue
+import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.junit5.coroutines.runSuspendIO
 import kotlinx.coroutines.flow.toList
@@ -14,6 +17,7 @@ import org.jetbrains.exposed.v1.core.vendors.H2Dialect
 import org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntity
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntityClass
+import org.jetbrains.exposed.v1.dao.r2dbc.exceptions.EntityNotFoundException
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
 import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
@@ -33,23 +37,53 @@ class ExposedR2dbcRepositoryTest {
                 SchemaUtils.create(RepositoryRows)
                 val first = repository.newSuspend { name = "first" }
                 val second = repository.newSuspend { name = "second" }
+                val explicit = repository.newSuspend(42L) { name = "explicit" }
 
                 repository.findById(first.id.value).shouldNotBeNull().name shouldBeEqualTo "first"
                 repository.findByIdOrNull(first.id.value).shouldNotBeNull().name shouldBeEqualTo "first"
+                explicit.id.value shouldBeEqualTo 42L
+                repository.findByIdOrNull(404L).shouldBeNull()
                 repository.findAll { RepositoryRows.name eq "first" }.toList().map { it.name } shouldBeEqualTo
                     listOf("first")
-                repository.findAll().toList().map { it.name } shouldBeEqualTo listOf("first", "second")
-                repository.count() shouldBeEqualTo 2L
+                repository.findAll { RepositoryRows.name eq "missing" }.toList().shouldBeEmpty()
+                repository.findAll().toList().map { it.name } shouldBeEqualTo listOf("first", "second", "explicit")
+                repository.count() shouldBeEqualTo 3L
                 repository.count { RepositoryRows.name eq "first" } shouldBeEqualTo 1L
                 repository.exists { RepositoryRows.name eq "first" }.shouldBeTrue()
                 repository.existsById(first.id.value).shouldBeTrue()
+                repository.existsById(404L).shouldBeFalse()
 
                 repository.deleteById(second.id.value)
                 repository.existsById(second.id.value).shouldBeFalse()
                 repository.findAllAsList()
             }
 
-            materialized.map { it.name } shouldBeEqualTo listOf("first")
+            materialized.map { it.name } shouldBeEqualTo listOf("first", "explicit")
+        }
+    }
+
+    @Test
+    fun `Entity repository transaction 실패는 insert를 rollback하고 caller database를 재사용한다`() = runSuspendIO {
+        withH2Database { database ->
+            val support = ExposedR2dbcDaoSupport(database)
+            val repository = Repository()
+            val expected = IllegalStateException("repository rollback")
+
+            support.withTransaction { SchemaUtils.create(RepositoryRows) }
+
+            val actual = assertFailsWith<IllegalStateException> {
+                support.withTransaction {
+                    repository.newSuspend { name = "rolled-back" }
+                    throw expected
+                }
+            }
+            actual.message shouldBeEqualTo expected.message
+
+            support.withTransaction {
+                repository.findAllAsList().shouldBeEmpty()
+                repository.newSuspend { name = "reused" }
+            }
+            support.withTransaction { repository.count() shouldBeEqualTo 1L }
         }
     }
 
@@ -77,6 +111,35 @@ class ExposedR2dbcRepositoryTest {
                 repository.findByIdOrNull(detached.id.value).shouldNotBeNull().name shouldBeEqualTo "after"
                 repository.delete(detached)
                 repository.existsById(detached.id.value).shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `Entity repository attach는 dirty conflict와 삭제된 entity 오류를 전달한다`() = runSuspendIO {
+        withH2Database { database ->
+            val support = ExposedR2dbcDaoSupport(database)
+            val repository = Repository()
+
+            val detached = support.withTransaction {
+                SchemaUtils.create(RepositoryRows)
+                repository.newSuspend { name = "persisted" }
+            }
+
+            assertFailsWith<IllegalStateException> {
+                support.withTransaction {
+                    RepositoryEntity.findById(detached.id).shouldNotBeNull().name = "dirty"
+                    repository.attach(detached)
+                }
+            }
+
+            support.withTransaction {
+                repository.findByIdOrNull(detached.id.value).shouldNotBeNull().name shouldBeEqualTo "persisted"
+                repository.deleteById(detached.id.value)
+            }
+
+            assertFailsWith<EntityNotFoundException> {
+                support.withTransaction { repository.attach(detached) }
             }
         }
     }
