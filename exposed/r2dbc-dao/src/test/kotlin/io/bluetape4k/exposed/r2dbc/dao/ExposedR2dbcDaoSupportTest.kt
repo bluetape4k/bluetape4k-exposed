@@ -3,8 +3,12 @@ package io.bluetape4k.exposed.r2dbc.dao
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeSameInstanceAs
+import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.junit5.coroutines.runSuspendIO
+import io.r2dbc.pool.ConnectionPool
+import io.r2dbc.pool.ConnectionPoolConfiguration
 import io.r2dbc.spi.IsolationLevel
+import io.r2dbc.spi.ConnectionFactories
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -87,6 +91,38 @@ class ExposedR2dbcDaoSupportTest {
     }
 
     @Test
+    fun `withTransaction은 caller-owned pool을 닫지 않고 후속 transaction에서 재사용한다`() = runSuspendIO {
+        val url = h2Url()
+        val pool = ConnectionPool(
+            ConnectionPoolConfiguration.builder(ConnectionFactories.get(url))
+                .maxSize(1)
+                .build(),
+        )
+        val database = R2dbcDatabase.connect(
+            pool,
+            R2dbcDatabaseConfig.Builder().apply {
+                setUrl(url)
+                defaultMaxAttempts = 1
+            },
+        )
+
+        try {
+            val support = ExposedR2dbcDaoSupport(database)
+            support.withTransaction {
+                SchemaUtils.create(SupportRows)
+                SupportRows.insert { it[name] = "pooled" }
+            }
+
+            pool.isDisposed.shouldBeFalse()
+            support.withTransaction { SupportRows.selectAll().count() } shouldBeEqualTo 1L
+            pool.isDisposed.shouldBeFalse()
+        } finally {
+            TransactionManager.closeAndUnregister(database)
+            pool.dispose()
+        }
+    }
+
+    @Test
     fun `withTransaction은 isolation과 readOnly 설정을 전달한다`() = runSuspendIO {
         withH2Database { database ->
             val support = ExposedR2dbcDaoSupport(database)
@@ -99,8 +135,7 @@ class ExposedR2dbcDaoSupportTest {
     }
 
     private suspend fun withH2Database(block: suspend (R2dbcDatabase) -> Unit) {
-        val url = "r2dbc:h2:mem:///dao_support_${UUID.randomUUID().toString().replace("-", "")};" +
-            "DB_CLOSE_DELAY=-1;"
+        val url = h2Url()
         val database = R2dbcDatabase.connect(
             databaseConfig = R2dbcDatabaseConfig.Builder().apply {
                 setUrl(url)
@@ -113,6 +148,9 @@ class ExposedR2dbcDaoSupportTest {
             TransactionManager.closeAndUnregister(database)
         }
     }
+
+    private fun h2Url(): String =
+        "r2dbc:h2:mem:///dao_support_${UUID.randomUUID().toString().replace("-", "")};DB_CLOSE_DELAY=-1;"
 
     private object SupportRows : LongIdTable("r2dbc_dao_support_rows") {
         val name = varchar("name", 100)
