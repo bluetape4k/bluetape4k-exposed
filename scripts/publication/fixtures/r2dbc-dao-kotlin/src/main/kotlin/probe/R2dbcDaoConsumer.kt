@@ -2,6 +2,8 @@
 
 package probe
 
+import io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -13,7 +15,6 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
 import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 
 fun main() = runBlocking {
     val database = R2dbcDatabase.connect(
@@ -21,13 +22,14 @@ fun main() = runBlocking {
             setUrl("r2dbc:h2:mem:///r2dbc_dao_consumer;DB_CLOSE_DELAY=-1;")
         },
     )
+    val support = ExposedR2dbcDaoSupport(database)
 
     try {
-        val carriedOver = suspendTransaction(database) {
+        val carriedOver = support.withTransaction {
             SchemaUtils.create(Parents, Children)
-            val parent = Parent.newSuspend { name = "before-attach" }
+            val parent = ParentRepository.newSuspend { name = "before-attach" }
             val parentEntity = parent
-            Child.newSuspend {
+            ChildRepository.newSuspend {
                 name = "child"
                 this.parent.set(parentEntity)
             }
@@ -35,15 +37,19 @@ fun main() = runBlocking {
             check(parent.id.value > 0L)
             check(parent.children.toList().single().name == "child")
             check(parent.children.count() == 1L)
+            check(ParentRepository.findAllAsList().single().id == parent.id)
+            check(ParentRepository.count() == 1L)
+            check(ParentRepository.existsById(parent.id.value))
             parent
         }
 
-        suspendTransaction(database) {
-            Parent.attach(carriedOver)
+        support.withTransaction {
+            ParentRepository.attach(carriedOver)
             carriedOver.name = "after-attach"
+            check(ParentRepository.save(carriedOver) === carriedOver)
         }
 
-        check(suspendTransaction(database) { Parent.findById(carriedOver.id)?.name } == "after-attach")
+        check(support.withTransaction { ParentRepository.findById(carriedOver.id.value)?.name } == "after-attach")
     } finally {
         TransactionManager.closeAndUnregister(database)
     }
@@ -70,4 +76,12 @@ class Child(id: EntityID<Long>) : LongEntity(id) {
 
     var name by Children.name
     val parent by Parent referencedOn Children.parent
+}
+
+private object ParentRepository : ExposedR2dbcRepository<Parent, Long> {
+    override val entityClass: LongEntityClass<Parent> = Parent
+}
+
+private object ChildRepository : ExposedR2dbcRepository<Child, Long> {
+    override val entityClass: LongEntityClass<Child> = Child
 }

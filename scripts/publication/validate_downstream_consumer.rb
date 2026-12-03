@@ -417,6 +417,7 @@ Dir.mktmpdir("bluetape4k-exposed-downstream-consumer") do |root|
   jar_classes = jar_listing.lines.map(&:strip).grep(/\.class\z/)
   required_jar_classes = [
     "io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcDaoSupport.class",
+    "io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository.class",
   ]
   missing_jar_classes = required_jar_classes - jar_classes
   unless missing_jar_classes.empty?
