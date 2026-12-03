@@ -192,10 +192,18 @@ class JdbcCaffeineSnapshotCache<ID: Any, V: Serializable> private constructor(
             val overflow = (cache.estimatedSize() - config.maximumSize)
                 .coerceAtMost(Int.MAX_VALUE.toLong())
                 .toInt()
-            val coldest = eviction.coldest(overflow)
-            check(coldest.isNotEmpty()) { "Caffeine did not expose entries required for maximumSize enforcement." }
-            cache.invalidateAll(coldest.keys)
-            cache.cleanUp()
+            val keys = eviction.coldest(overflow).keys.ifEmpty {
+                // Caffeine의 eviction snapshot은 내부 maintenance와 동시에 비어 있을 수 있으므로,
+                // 현재 map view를 보조 후보로 사용해 maximumSize 계약을 계속 적용합니다.
+                cache.asMap().keys.asSequence().take(overflow).toSet()
+            }
+            if (keys.isEmpty()) {
+                cache.cleanUp()
+                if (cache.asMap().isEmpty()) return@withLock
+            } else {
+                cache.invalidateAll(keys)
+                cache.cleanUp()
+            }
         }
     }
 
