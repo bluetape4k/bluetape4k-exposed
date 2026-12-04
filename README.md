@@ -74,7 +74,7 @@ New changes on `develop` target the `2.2.0-SNAPSHOT` line.
 | `exposed-jdbc` | JDBC-based Repository pattern, transaction DSL |
 | `exposed-tenant-jdbc` | Framework-neutral tenant `DataSource`/Exposed `Database` registry and lifecycle |
 | `exposed-r2dbc` | R2DBC coroutine-native Repository, suspend transactions |
-| [`exposed-r2dbc-dao`](exposed/r2dbc-dao/README.md) | Experimental JetBrains Exposed 1.6.1 R2DBC DAO dependency integration (`2.2.0 development`) |
+| [`exposed-r2dbc-dao`](exposed/r2dbc-dao/README.md) | Experimental JetBrains Exposed 1.6.1 R2DBC DAO, caller-owned transaction helper, and Entity repository (`2.2.0 development`; JDBC DAO path isolated) |
 | `exposed-jdbc-tests` | JDBC integration test fixtures |
 | `exposed-r2dbc-tests` | R2DBC integration test fixtures |
 | `exposed-cache` | Cache abstraction interfaces |

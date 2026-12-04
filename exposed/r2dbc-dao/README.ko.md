@@ -75,6 +75,46 @@ suspend fun createPost(database: R2dbcDatabase) =
 
 `newSuspend`는 자동 생성된 ID를 확인할 수 있는 시점에 반환한다. 관계 목록은 `Flow`이므로 트랜잭션이 끝나기 전에 수집한다.
 
+## Entity repository 계약 사용
+
+`ExposedR2dbcRepository<E, ID>`는 DAO Entity consumer를 위한 얇은 `EntityClass` adapter다.
+직접 transaction을 열지 않으며 `ResultRow`를 DTO로 매핑하는 Spring Boot R2DBC의
+`ExposedR2dbcRepository<R, ID>`와 다른 계약이다.
+
+```kotlin
+@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
+
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository
+
+private object UserRepository : ExposedR2dbcRepository<User, Long> {
+    override val entityClass = User
+}
+
+suspend fun listUsers(database: R2dbcDatabase): List<String> =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        val user = UserRepository.newSuspend { name = "Ada" }
+        val allNames = UserRepository.findAllAsList().map { it.name }
+
+        check(UserRepository.findByIdOrNull(user.id.value) != null)
+        check(UserRepository.existsById(user.id.value))
+        check(UserRepository.count() == allNames.size.toLong())
+        allNames
+    }
+```
+
+repository 메서드는 다음 생명 주기 계약을 따른다.
+
+| API | 계약 |
+| --- | --- |
+| `newSuspend`, `findById`, `count`, `exists`, `delete*` | 호출자가 연 활성 transaction 안에서 실행한다. |
+| `findAll`, `findAll(op)` | cursor-backed `Flow`를 반환하므로 transaction이 끝나기 전에 수집한다. |
+| `findAllAsList`, `findAllAsList(op)` | transaction 안에서 cursor를 수집해 materialized `List`를 반환한다. |
+| `attach(entity, force)` | 다른 transaction의 Entity를 연결하며 `force = true`는 충돌한 dirty cache 항목을 버린다. |
+| `save(entity)` | 동일한 change-tracked Entity를 반환하며 별도 transaction이나 SQL 저장을 실행하지 않는다. |
+
+호출자가 바깥 transaction을 commit한다. 수집한 Entity `List`는 수집 뒤에도 확인할 수 있지만,
+관계 `Flow`는 transaction 경계를 넘어 전달하지 않는다.
+
 ## caller-owned transaction helper 사용
 
 `ExposedR2dbcDaoSupport`는 애플리케이션이 소유한 `R2dbcDatabase`를 저장하고, `ConnectionFactory`, pool 또는 데이터베이스 등록을 생성하거나 닫지 않은 채 Exposed에 트랜잭션 실행을 위임한다.
@@ -116,9 +156,14 @@ support.withTransaction {
 
 행이 이미 삭제됐거나 현재 캐시에 저장되지 않은 변경이 남은 엔티티가 있으면 `attach()`가 실패한다. `force = true`는 현재 엔티티를 교체하므로 그 변경 내용을 버려도 될 때만 사용한다.
 
-## DAO 구현을 분리한다
+## DTO와 DAO Entity 구현을 분리한다
 
 JDBC DAO와 R2DBC DAO 의존성은 별도 소비 모듈과 소스 세트에 둔다. JetBrains의 두 artifact는 이름이 같은 DAO 타입을 제공하고, 기존 Bluetape4k `bluetape4k-exposed-r2dbc` 경로에도 JDBC DAO 연동이 포함된다. 하나의 consumer classpath에서 두 경로를 함께 사용하는 구성은 지원하지 않는다. 더 폭넓은 호환성 설계는 [#954](https://github.com/bluetape4k/bluetape4k-exposed/issues/954)에서 추적한다.
+
+이 모듈의 production Entity 계약은 `io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository`다.
+`spring-boot/r2dbc`의 Spring Boot 계약은 DTO/`ResultRow` repository로 계속 분리한다.
+두 계약을 의도적으로 선택하고, 이 모듈을 추가해도 기존 Spring Boot repository ABI가 바뀌지
+않도록 한다. 상위 delivery 범위와 완료 기준은 [#956](https://github.com/bluetape4k/bluetape4k-exposed/issues/956)에서 추적한다.
 
 ## 실험 API와 생명 주기 제약
 
