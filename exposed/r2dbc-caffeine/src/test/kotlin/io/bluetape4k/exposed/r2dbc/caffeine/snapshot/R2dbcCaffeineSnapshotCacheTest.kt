@@ -455,8 +455,8 @@ class R2dbcCaffeineSnapshotCacheTest {
     }
 
     companion object {
-        private const val RACE_REPETITIONS: Int = 100
-        private const val CONCURRENT_PUTS: Int = 8
-        private const val CONCURRENT_MAXIMUM_SIZE: Long = 2L
+        private const val RACE_REPETITIONS: Int = 2_000
+        private const val CONCURRENT_PUTS: Int = 64
+        private const val CONCURRENT_MAXIMUM_SIZE: Long = 1L
     }
 }
