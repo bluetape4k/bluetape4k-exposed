@@ -5,6 +5,7 @@ import org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcTransaction
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.r2dbc.transactions.transactionManager
 
 /**
  * 호출자가 소유한 [R2dbcDatabase]에서 Exposed R2DBC DAO 트랜잭션을 실행하는 경계입니다.
@@ -40,13 +41,14 @@ public class ExposedR2dbcDaoSupport(
      * 수집하고, cursor-backed [Flow]를 transaction 밖으로 넘기지 마세요.
      *
      * @param transactionIsolation transaction 격리 수준. `null`이면 Exposed 기본값을 사용합니다.
-     * @param readOnly 읽기 전용 transaction 여부입니다.
+     * @param readOnly 읽기 전용 transaction 여부입니다. 인자를 생략하면 [database]의
+     * `transactionManager.defaultReadOnly`를 상속합니다.
      * @param statement 현재 [R2dbcTransaction] 수신 객체에서 실행할 DAO 작업입니다.
      * @return [statement]가 반환한 값
      */
     public suspend fun <T> withTransaction(
         transactionIsolation: IsolationLevel? = null,
-        readOnly: Boolean = false,
+        readOnly: Boolean = database.transactionManager.defaultReadOnly,
         statement: suspend R2dbcTransaction.() -> T,
     ): T = suspendTransaction(
         db = database,

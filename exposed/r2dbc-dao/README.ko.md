@@ -167,4 +167,4 @@ JDBC DAO와 R2DBC DAO 의존성은 별도 소비 모듈과 소스 세트에 둔�
 
 ## 실험 API와 생명 주기 제약
 
-JetBrains는 R2DBC DAO API를 실험 기능으로 표시한다. patch 버전에서도 호환되지 않는 변경이 생길 수 있으므로 Exposed를 업그레이드할 때 소비 코드를 다시 컴파일하고 테스트한다. `ExposedR2dbcDaoSupport`는 production wrapper API로서 `transactionIsolation`(`null`이면 Exposed 기본값)과 `readOnly`(기본값 `false`)를 받아 suspend statement와 함께 Exposed에 위임한다. connection factory 또는 pool, `R2dbcDatabase`, 드라이버 설정과 자원 종료는 애플리케이션 책임이다. 취소와 rollback 동작은 선택한 드라이버 및 데이터베이스 조합으로 검증한다.
+JetBrains는 R2DBC DAO API를 실험 기능으로 표시한다. patch 버전에서도 호환되지 않는 변경이 생길 수 있으므로 Exposed를 업그레이드할 때 소비 코드를 다시 컴파일하고 테스트한다. `ExposedR2dbcDaoSupport`는 production wrapper API로서 `transactionIsolation`(`null`이면 Exposed 기본값)과 `readOnly`(명시하면 해당 값을 사용하고, 생략하면 `database.transactionManager.defaultReadOnly`를 상속)를 받아 suspend statement와 함께 Exposed에 위임한다. connection factory 또는 pool, `R2dbcDatabase`, 드라이버 설정과 자원 종료는 애플리케이션 책임이다. 취소와 rollback 동작은 선택한 드라이버 및 데이터베이스 조합으로 검증한다.

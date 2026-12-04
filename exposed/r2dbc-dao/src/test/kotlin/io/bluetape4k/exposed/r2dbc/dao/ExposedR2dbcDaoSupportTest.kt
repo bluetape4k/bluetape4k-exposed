@@ -4,6 +4,7 @@ import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import io.bluetape4k.assertions.shouldBeFalse
+import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.junit5.coroutines.runSuspendIO
 import io.r2dbc.pool.ConnectionPool
 import io.r2dbc.pool.ConnectionPoolConfiguration
@@ -130,7 +131,29 @@ class ExposedR2dbcDaoSupportTest {
             support.withTransaction(
                 transactionIsolation = IsolationLevel.READ_COMMITTED,
                 readOnly = true,
-            ) { "read-only" } shouldBeEqualTo "read-only"
+            ) { readOnly }.shouldBeTrue()
+
+            support.withTransaction(readOnly = false) { readOnly }.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `withTransaction은 database의 defaultReadOnly를 기본값으로 상속한다`() = runSuspendIO {
+        val url = h2Url()
+        val database = R2dbcDatabase.connect(
+            databaseConfig = R2dbcDatabaseConfig.Builder().apply {
+                setUrl(url)
+                defaultMaxAttempts = 1
+                defaultReadOnly = true
+            },
+        )
+
+        try {
+            ExposedR2dbcDaoSupport(database)
+                .withTransaction { readOnly }
+                .shouldBeTrue()
+        } finally {
+            TransactionManager.closeAndUnregister(database)
         }
     }
 
