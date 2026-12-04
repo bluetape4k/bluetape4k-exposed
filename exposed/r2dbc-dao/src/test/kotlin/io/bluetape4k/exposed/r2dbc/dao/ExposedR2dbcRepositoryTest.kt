@@ -9,6 +9,18 @@ import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.junit5.coroutines.runSuspendIO
+import io.r2dbc.pool.ConnectionPool
+import io.r2dbc.pool.ConnectionPoolConfiguration
+import io.r2dbc.spi.Connection
+import io.r2dbc.spi.ConnectionFactory
+import io.r2dbc.spi.ConnectionFactories
+import io.r2dbc.spi.R2dbcTransientException
+import io.r2dbc.spi.Statement
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
@@ -23,7 +35,8 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
 import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
 import org.junit.jupiter.api.Test
-import java.util.UUID
+import org.reactivestreams.Publisher
+import reactor.core.publisher.Flux
 
 @OptIn(ExperimentalR2dbcDaoApi::class)
 class ExposedR2dbcRepositoryTest {
@@ -88,6 +101,47 @@ class ExposedR2dbcRepositoryTest {
     }
 
     @Test
+    fun `Entity repository transient 실패는 중복 insert 없이 transaction을 재시도한다`() = runSuspendIO {
+        val url = "r2dbc:h2:mem:///repository_retry_${UUID.randomUUID().toString().replace("-", "")};" +
+            "DB_CLOSE_DELAY=-1;"
+        val remainingFailures = AtomicInteger(0)
+        val pool = ConnectionPool(
+            ConnectionPoolConfiguration.builder(ConnectionFactories.get(url))
+                .maxSize(1)
+                .build(),
+        )
+        val database = R2dbcDatabase.connect(
+            transientFailingConnectionFactory(pool, remainingFailures),
+            R2dbcDatabaseConfig.Builder().apply {
+                setUrl(url)
+                explicitDialect = H2Dialect()
+                defaultMaxAttempts = 2
+            },
+        )
+
+        try {
+            val support = ExposedR2dbcDaoSupport(database)
+            val repository = Repository()
+            support.withTransaction { SchemaUtils.create(RepositoryRows) }
+            remainingFailures.set(1)
+
+            val created = support.withTransaction {
+                repository.newSuspend { name = "retry-once" }
+            }
+
+            created.name shouldBeEqualTo "retry-once"
+            support.withTransaction {
+                repository.count() shouldBeEqualTo 1L
+                repository.findAllAsList().single().id shouldBeEqualTo created.id
+            }
+            pool.isDisposed.shouldBeFalse()
+        } finally {
+            TransactionManager.closeAndUnregister(database)
+            pool.dispose()
+        }
+    }
+
+    @Test
     fun `Entity repository는 새 transaction의 attach force와 change tracking을 위임한다`() = runSuspendIO {
         withH2Database { database ->
             val support = ExposedR2dbcDaoSupport(database)
@@ -142,6 +196,53 @@ class ExposedR2dbcRepositoryTest {
                 support.withTransaction { repository.attach(detached) }
             }
         }
+    }
+
+    private fun transientFailingConnectionFactory(
+        delegate: ConnectionFactory,
+        remainingFailures: AtomicInteger,
+    ): ConnectionFactory = object : ConnectionFactory {
+        override fun getMetadata() = delegate.metadata
+
+        override fun create(): Publisher<out Connection> = Flux.from(delegate.create()).map { connection ->
+            proxy(connection) { method, args ->
+                if (method.name != "createStatement") {
+                    return@proxy invoke(connection, method, args)
+                }
+
+                val statement = invoke(connection, method, args) as Statement
+                proxy(statement) { statementMethod, statementArgs ->
+                    if (statementMethod.name != "execute") {
+                        return@proxy invoke(statement, statementMethod, statementArgs)
+                    }
+
+                    @Suppress("UNCHECKED_CAST")
+                    val publisher = invoke(statement, statementMethod, statementArgs) as Publisher<Any>
+                    val shouldFail = remainingFailures.getAndUpdate { current ->
+                        if (current > 0) current - 1 else current
+                    } > 0
+                    if (shouldFail) {
+                        Flux.error<Any>(object : R2dbcTransientException("transient repository failure") {})
+                    } else {
+                        Flux.from(publisher)
+                    }
+                }
+            }
+        }
+    }
+
+    private inline fun <reified T : Any> proxy(
+        target: T,
+        crossinline handler: (Method, Array<out Any?>?) -> Any?,
+    ): T =
+        Proxy.newProxyInstance(target.javaClass.classLoader, arrayOf(T::class.java)) { _, method, args ->
+            handler(method, args)
+        } as T
+
+    private fun invoke(target: Any, method: Method, args: Array<out Any?>?): Any? = try {
+        method.invoke(target, *args.orEmpty())
+    } catch (cause: InvocationTargetException) {
+        throw cause.targetException
     }
 
     private suspend fun withH2Database(block: suspend (R2dbcDatabase) -> Unit) {

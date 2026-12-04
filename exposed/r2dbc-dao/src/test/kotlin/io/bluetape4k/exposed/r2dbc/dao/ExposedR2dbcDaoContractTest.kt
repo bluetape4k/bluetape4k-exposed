@@ -2,6 +2,7 @@ package io.bluetape4k.exposed.r2dbc.dao
 
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
+import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeGreaterOrEqualTo
 import io.bluetape4k.assertions.shouldBeInstanceOf
 import io.bluetape4k.assertions.shouldBeSameInstanceAs
@@ -16,6 +17,7 @@ import io.r2dbc.pool.ConnectionPoolConfiguration
 import io.r2dbc.spi.Connection
 import io.r2dbc.spi.ConnectionFactory
 import io.r2dbc.spi.ConnectionFactories
+import io.r2dbc.spi.R2dbcTransientException
 import io.r2dbc.spi.Statement
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -51,6 +53,7 @@ import java.util.UUID
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalR2dbcDaoApi::class)
@@ -201,6 +204,91 @@ class ExposedR2dbcDaoContractTest {
     }
 
     @Test
+    fun `transient statement 실패는 rollback과 connection 반환 후 DAO transaction을 재시도한다`() = runSuspendIO {
+        val url = h2Url()
+        val events = ConcurrentLinkedQueue<String>()
+        val remainingFailures = AtomicInteger(0)
+        val pool = ConnectionPool(
+            ConnectionPoolConfiguration.builder(ConnectionFactories.get(url))
+                .maxSize(1)
+                .build(),
+        )
+        val database = R2dbcDatabase.connect(
+            trackingConnectionFactory(pool, events, remainingFailures),
+            R2dbcDatabaseConfig.Builder().apply {
+                setUrl(url)
+                explicitDialect = H2Dialect()
+                defaultMaxAttempts = 2
+            },
+        )
+
+        try {
+            val support = ExposedR2dbcDaoSupport(database)
+            support.withTransaction { SchemaUtils.create(Parents, Children) }
+            events.clear()
+            remainingFailures.set(1)
+
+            val createdId = support.withTransaction {
+                Parent.newSuspend { name = "retry-once" }.id.value
+            }
+            val retryEvents = events.toList()
+
+            createdId shouldBeGreaterOrEqualTo 1L
+            retryEvents.count { it == "acquire" } shouldBeEqualTo 2
+            retryEvents.count { it == "transient-failure" } shouldBeEqualTo 1
+            retryEvents.count { it == "rollback-done" } shouldBeGreaterOrEqualTo 1
+            retryEvents.count { it == "release-done" } shouldBeGreaterOrEqualTo 1
+            (retryEvents.indexOf("rollback-done") < retryEvents.indexOf("release-done")).shouldBeTrue()
+            support.withTransaction { Parent.all().count() } shouldBeEqualTo 1L
+            pool.isDisposed.shouldBeFalse()
+        } finally {
+            disposeDatabaseAndPool(database, pool)
+        }
+    }
+
+    @Test
+    fun `transaction cleanup 실패는 primary exception을 보존한다`() = runSuspendIO {
+        val url = h2Url()
+        val events = ConcurrentLinkedQueue<String>()
+        val closeFailure = AtomicReference<Throwable?>(null)
+        val pool = ConnectionPool(
+            ConnectionPoolConfiguration.builder(ConnectionFactories.get(url))
+                .maxSize(1)
+                .build(),
+        )
+        val database = R2dbcDatabase.connect(
+            trackingConnectionFactory(pool, events, AtomicInteger(0), closeFailure),
+            R2dbcDatabaseConfig.Builder().apply {
+                setUrl(url)
+                explicitDialect = H2Dialect()
+                defaultMaxAttempts = 1
+            },
+        )
+        val primary = IllegalStateException("primary transaction failure")
+        val cleanup = IllegalStateException("connection cleanup failure")
+
+        try {
+            suspendTransaction(database) { SchemaUtils.create(Parents, Children) }
+            events.clear()
+            closeFailure.set(cleanup)
+
+            val actual = assertFailsWith<IllegalStateException> {
+                suspendTransaction(database) {
+                    Parent.newSuspend { name = "primary-failure" }
+                    throw primary
+                }
+            }
+
+            actual.message shouldBeEqualTo primary.message
+            events.contains("release").shouldBeTrue()
+            events.contains("release-failed").shouldBeTrue()
+        } finally {
+            closeFailure.set(null)
+            disposeDatabaseAndPool(database, pool)
+        }
+    }
+
+    @Test
     fun `database 정리 실패 뒤에도 connection pool을 폐기한다`() {
         val url = h2Url()
         val pool = ConnectionPool(
@@ -297,7 +385,7 @@ class ExposedR2dbcDaoContractTest {
                 R2dbcDatabaseConfig.Builder().apply {
                     setUrl(url)
                     explicitDialect = H2Dialect()
-                    defaultMaxAttempts = 1
+                    defaultMaxAttempts = 3
                 },
             )
             database = activeDatabase
@@ -348,6 +436,7 @@ class ExposedR2dbcDaoContractTest {
             (events.indexOf("acquire") < events.indexOf("statement-subscribed")).shouldBeTrue()
             events.contains("rollback-done").shouldBeTrue()
             events.contains("release-done").shouldBeTrue()
+            events.count { it == "acquire" } shouldBeEqualTo 1
             (events.indexOf("rollback-done") < events.indexOf("release-done")).shouldBeTrue()
             suspendTransaction(activeDatabase) {
                 Parent.findById(parentId).shouldNotBeNull().children.toList().map { it.name }
@@ -394,6 +483,8 @@ class ExposedR2dbcDaoContractTest {
     private fun trackingConnectionFactory(
         delegate: ConnectionFactory,
         events: ConcurrentLinkedQueue<String>,
+        remainingFailures: AtomicInteger? = null,
+        closeFailure: AtomicReference<Throwable?>? = null,
     ): ConnectionFactory = object : ConnectionFactory {
         override fun getMetadata() = delegate.metadata
 
@@ -407,7 +498,18 @@ class ExposedR2dbcDaoContractTest {
                             if (statementMethod.name == "execute") {
                                 @Suppress("UNCHECKED_CAST")
                                 val publisher = invoke(statement, statementMethod, statementArgs) as Publisher<Any>
-                                Flux.from(publisher).doOnSubscribe { events.add("statement-subscribed") }
+                                val shouldFail = remainingFailures?.getAndUpdate { current ->
+                                    if (current > 0) current - 1 else current
+                                }?.let { it > 0 } == true
+                                if (shouldFail) {
+                                    Flux.error<Any>(object : R2dbcTransientException("transient statement failure") {})
+                                        .doOnSubscribe {
+                                            events.add("statement-subscribed")
+                                            events.add("transient-failure")
+                                        }
+                                } else {
+                                    Flux.from(publisher).doOnSubscribe { events.add("statement-subscribed") }
+                                }
                             } else {
                                 invoke(statement, statementMethod, statementArgs)
                             }
@@ -423,9 +525,14 @@ class ExposedR2dbcDaoContractTest {
 
                     "close" -> {
                         val publisher = invoke(connection, method, args) as Publisher<*>
-                        Mono.from(publisher)
+                        val closePublisher = Mono.from(publisher)
                             .doOnSubscribe { events.add("release") }
                             .doOnSuccess { events.add("release-done") }
+                        closeFailure?.get()?.let { failure ->
+                            closePublisher
+                                .then(Mono.error<Any>(failure))
+                                .doOnError { events.add("release-failed") }
+                        } ?: closePublisher
                     }
 
                     else -> invoke(connection, method, args)
