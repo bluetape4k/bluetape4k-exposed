@@ -72,10 +72,15 @@ class ValidateDownstreamConsumerTest < Minitest::Test
     assert_includes(build, 'io.github.bluetape4k.exposed:bluetape4k-exposed-r2dbc-dao')
     assert_includes(build, 'io.r2dbc:r2dbc-h2:${r2dbcH2Version}')
     assert_includes(positive, "@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)")
+    assert_includes(positive, "import io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport")
+    assert_includes(positive, "import io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository")
+    assert_includes(positive, "ExposedR2dbcDaoSupport(database)")
+    assert_includes(positive, "support.withTransaction")
+    assert_includes(positive, "ExposedR2dbcRepository<Parent, Long>")
+    assert_includes(positive, "ParentRepository.attach")
     assert_includes(positive, "newSuspend")
     assert_includes(positive, "children.toList()")
     assert_includes(positive, "children.count()")
-    assert_includes(positive, "Parent.attach")
     refute_includes(negative, "@OptIn")
     assert_includes(negative, "newSuspend")
   end
@@ -97,6 +102,7 @@ class ValidateDownstreamConsumerTest < Minitest::Test
     source = File.read(SOURCE_PATH)
 
     assert_includes(source, '"io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcDaoSupport.class"')
+    assert_includes(source, '"io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository.class"')
     assert_includes(source, "R2DBC DAO JAR is missing production API classes")
     refute_includes(source, "dependency-only R2DBC DAO JAR contains classes")
   end
