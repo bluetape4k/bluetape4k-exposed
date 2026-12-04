@@ -75,6 +75,46 @@ suspend fun createPost(database: R2dbcDatabase) =
 
 `newSuspend` returns after the generated ID is available. Relationship collections are `Flow` values; collect them before the transaction closes.
 
+## Use the Entity repository contract
+
+`ExposedR2dbcRepository<E, ID>` is a thin `EntityClass` adapter for DAO Entity consumers. It
+does not open a transaction and it is not the same contract as the Spring Boot R2DBC
+`ExposedR2dbcRepository<R, ID>` that maps `ResultRow` values to DTOs.
+
+```kotlin
+@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
+
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository
+
+private object UserRepository : ExposedR2dbcRepository<User, Long> {
+    override val entityClass = User
+}
+
+suspend fun listUsers(database: R2dbcDatabase): List<String> =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        val user = UserRepository.newSuspend { name = "Ada" }
+        val allNames = UserRepository.findAllAsList().map { it.name }
+
+        check(UserRepository.findByIdOrNull(user.id.value) != null)
+        check(UserRepository.existsById(user.id.value))
+        check(UserRepository.count() == allNames.size.toLong())
+        allNames
+    }
+```
+
+The repository methods share the following lifecycle contract:
+
+| API | Contract |
+| --- | --- |
+| `newSuspend`, `findById`, `count`, `exists`, `delete*` | Run inside the caller's active transaction. |
+| `findAll`, `findAll(op)` | Return cursor-backed `Flow` values; collect them before the transaction closes. |
+| `findAllAsList`, `findAllAsList(op)` | Collect the cursor inside the transaction and return a materialized `List`. |
+| `attach(entity, force)` | Reconnect an Entity from another transaction; `force = true` discards a conflicting dirty cache entry. |
+| `save(entity)` | Return the same change-tracked Entity; it does not open a transaction or issue an independent SQL save. |
+
+The caller commits the surrounding transaction. A `List` of Entity objects is safe to inspect
+after collection, but a relationship `Flow` must not escape the transaction boundary.
+
 ## Use the caller-owned transaction helper
 
 `ExposedR2dbcDaoSupport` stores the application-owned `R2dbcDatabase` and delegates transaction execution to Exposed without creating or closing the `ConnectionFactory`, pool, or database registration:
@@ -116,9 +156,14 @@ support.withTransaction {
 
 `attach()` fails when the row no longer exists or when a conflicting dirty entity is already tracked. `force = true` replaces a dirty tracked instance; use it only when discarding that instance's pending changes is intentional.
 
-## Keep DAO variants separate
+## Keep DTO and DAO Entity variants separate
 
 Keep JDBC DAO and R2DBC DAO dependencies in separate consumer modules and source sets. The upstream artifacts define colliding DAO types, and the existing Bluetape4k `bluetape4k-exposed-r2dbc` path includes the JDBC DAO integration. Combining those paths in one consumer classpath is unsupported; the broader compatibility design is tracked in [#954](https://github.com/bluetape4k/bluetape4k-exposed/issues/954).
+
+The production Entity contract in this module is `io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository`.
+The Spring Boot contract in `spring-boot/r2dbc` remains a separate DTO/`ResultRow` repository.
+Choose one contract deliberately; adding this module must not change the existing Spring Boot
+repository ABI. The parent delivery scope and acceptance chain are tracked in [#956](https://github.com/bluetape4k/bluetape4k-exposed/issues/956).
 
 ## Experimental API and lifecycle limits
 

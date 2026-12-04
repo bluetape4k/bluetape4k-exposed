@@ -73,7 +73,7 @@ Column codec, 데이터베이스별 helper, Spring Boot 4 자동 설정을 더�
 | `exposed-jdbc` | JDBC 기반 Repository 패턴, 트랜잭션 DSL |
 | `exposed-tenant-jdbc` | framework-neutral tenant `DataSource`/Exposed `Database` registry와 lifecycle |
 | `exposed-r2dbc` | R2DBC 코루틴 네이티브 Repository, suspend 트랜잭션 |
-| [`exposed-r2dbc-dao`](exposed/r2dbc-dao/README.ko.md) | JetBrains Exposed 1.6.1 실험 R2DBC DAO 의존성 연동 (`2.2.0 개발`) |
+| [`exposed-r2dbc-dao`](exposed/r2dbc-dao/README.ko.md) | JetBrains Exposed 1.6.1 실험 R2DBC DAO, caller-owned transaction helper, Entity repository (`2.2.0 개발`, JDBC DAO 경로 분리) |
 | `exposed-jdbc-tests` | JDBC 통합 테스트 픽스처 |
 | `exposed-r2dbc-tests` | R2DBC 통합 테스트 픽스처 |
 | `exposed-cache` | 캐시 추상화 인터페이스 |
