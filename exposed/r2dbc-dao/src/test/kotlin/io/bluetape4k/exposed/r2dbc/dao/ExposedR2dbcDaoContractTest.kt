@@ -1,5 +1,7 @@
 package io.bluetape4k.exposed.r2dbc.dao
 
+import io.bluetape4k.assertions.shouldBeLessThan
+import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
@@ -238,7 +240,7 @@ class ExposedR2dbcDaoContractTest {
             retryEvents.count { it == "transient-failure" } shouldBeEqualTo 1
             retryEvents.count { it == "rollback-done" } shouldBeGreaterOrEqualTo 1
             retryEvents.count { it == "release-done" } shouldBeGreaterOrEqualTo 1
-            (retryEvents.indexOf("rollback-done") < retryEvents.indexOf("release-done")).shouldBeTrue()
+            retryEvents.indexOf("rollback-done") shouldBeLessThan retryEvents.indexOf("release-done")
             support.withTransaction { Parent.all().count() } shouldBeEqualTo 1L
             pool.isDisposed.shouldBeFalse()
         } finally {
@@ -280,8 +282,8 @@ class ExposedR2dbcDaoContractTest {
             }
 
             actual.message shouldBeEqualTo primary.message
-            events.contains("release").shouldBeTrue()
-            events.contains("release-failed").shouldBeTrue()
+            events shouldContain "release"
+            events shouldContain "release-failed"
         } finally {
             closeFailure.set(null)
             disposeDatabaseAndPool(database, pool)
@@ -424,8 +426,8 @@ class ExposedR2dbcDaoContractTest {
             }
 
             withTimeout(10.seconds) { firstRow.await() }
-            events.contains("acquire").shouldBeTrue()
-            events.contains("statement-subscribed").shouldBeTrue()
+            events shouldContain "acquire"
+            events shouldContain "statement-subscribed"
             job.cancel(CancellationException("cancel after DAO Flow emitted its first row"))
             job.cancelAndJoin()
 
@@ -433,11 +435,11 @@ class ExposedR2dbcDaoContractTest {
             withTimeout(10.seconds) {
                 while (!events.contains("release-done")) yield()
             }
-            (events.indexOf("acquire") < events.indexOf("statement-subscribed")).shouldBeTrue()
-            events.contains("rollback-done").shouldBeTrue()
-            events.contains("release-done").shouldBeTrue()
+            events.indexOf("acquire") shouldBeLessThan events.indexOf("statement-subscribed")
+            events shouldContain "rollback-done"
+            events shouldContain "release-done"
             events.count { it == "acquire" } shouldBeEqualTo 1
-            (events.indexOf("rollback-done") < events.indexOf("release-done")).shouldBeTrue()
+            events.indexOf("rollback-done") shouldBeLessThan events.indexOf("release-done")
             suspendTransaction(activeDatabase) {
                 Parent.findById(parentId).shouldNotBeNull().children.toList().map { it.name }
             } shouldBeEqualTo listOf("committed")

@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.tests
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
@@ -124,7 +125,7 @@ class R2dbcFixtureCleanupTest {
         val primary = BodyFailure(9)
         val cancellation = java.util.concurrent.CancellationException("cleanup")
         retainR2dbcFailure(primary, primary) shouldBeSameInstanceAs primary
-        primary.suppressed.size shouldBeEqualTo 0
+        primary.suppressed shouldHaveSize 0
         withDb(fixture) {
             cleanupR2dbcFixture(
                 primary,
@@ -222,7 +223,7 @@ class R2dbcFixtureCleanupTest {
                 }
             } shouldBeSameInstanceAs failure
 
-            cleanup.size shouldBeEqualTo 2
+            cleanup shouldHaveSize 2
             failure.suppressed.toList() shouldBeEqualTo cleanup
         } finally {
             failDrop = false
@@ -249,7 +250,7 @@ class R2dbcFixtureCleanupTest {
                 job.await()
             }
 
-            failure.suppressed.size shouldBeEqualTo 0
+            failure.suppressed shouldHaveSize 0
             withDb(fixture) {
                 table.exists().shouldBeFalse()
             }

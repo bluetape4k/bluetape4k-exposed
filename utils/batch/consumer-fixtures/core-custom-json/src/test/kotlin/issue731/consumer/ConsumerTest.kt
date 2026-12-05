@@ -1,13 +1,13 @@
 package issue731.consumer
 
+import io.bluetape4k.assertions.assertFailsWith
+import io.bluetape4k.assertions.shouldBeEqualTo
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class ConsumerTest {
     @Test
     fun runsWithoutJackson() {
-        assertEquals("without-jackson", runtimeProbe())
+        runtimeProbe() shouldBeEqualTo "without-jackson"
     }
 
     @Test

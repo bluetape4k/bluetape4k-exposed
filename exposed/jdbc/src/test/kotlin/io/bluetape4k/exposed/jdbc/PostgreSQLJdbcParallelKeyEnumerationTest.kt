@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.jdbc
 
+import io.bluetape4k.assertions.shouldHaveSize
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.bluetape4k.assertions.assertFailsWith
@@ -142,7 +143,7 @@ class PostgreSQLJdbcParallelKeyEnumerationTest: AbstractExposedTest() {
                 )
 
                 actual shouldBeEqualTo expected
-                actual.size shouldBeEqualTo actual.distinct().size
+                actual shouldHaveSize actual.distinct().size
                 executor.isShutdown.shouldBeFalse()
             } finally {
                 executor.close()
@@ -426,7 +427,7 @@ class PostgreSQLJdbcParallelKeyEnumerationTest: AbstractExposedTest() {
     ) {
         if (outcome.isSuccess) {
             val ids = outcome.getOrThrow()
-            (ids.size == ids.distinct().size).shouldBeTrue()
+            ids.size shouldBeEqualTo ids.distinct().size
             if (isolation == Connection.TRANSACTION_READ_COMMITTED) {
                 ids shouldContain 9L
             } else {

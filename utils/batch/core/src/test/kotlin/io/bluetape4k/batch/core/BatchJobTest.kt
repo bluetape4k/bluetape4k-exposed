@@ -143,7 +143,7 @@ class BatchJobTest {
         report.jobExecution.params.shouldBeEmpty()
         report.jobExecution.ownerId.shouldBeNull()
         report.jobExecution.leaseUntil.shouldBeNull()
-        writer.collected.isEmpty().shouldBeTrue()
+        writer.collected.shouldBeEmpty()
     }
 
     @Test
@@ -197,7 +197,7 @@ class BatchJobTest {
         report.stepReports shouldHaveSize 1  // step2 미실행
         report.stepReports[0].stepName shouldBeEqualTo "failStep"
 
-        writer2.collected.isEmpty().shouldBeTrue()  // step2 미실행
+        writer2.collected.shouldBeEmpty()  // step2 미실행
     }
 
     // ─── Skip 발생 → PartiallyCompleted ─────────────────────────────────────

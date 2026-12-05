@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.tests
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -121,8 +122,7 @@ class TestSupportsTest: AbstractExposedR2dbcTest() {
 
             generateSequence<Throwable>(failure) { it.cause }
                 .last { it.message == "statement failure" }
-                .suppressed
-                .size shouldBeEqualTo 2
+                .suppressed shouldHaveSize 2
 
         } finally {
             FailingCleanupTable.resetDropAttempts()

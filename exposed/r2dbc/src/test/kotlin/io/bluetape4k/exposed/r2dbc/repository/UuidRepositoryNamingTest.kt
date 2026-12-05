@@ -1,6 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.repository
 
-import io.bluetape4k.assertions.shouldBeEqualTo
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.exposed.core.dao.id.SoftDeletedIdTable
 import io.bluetape4k.logging.coroutines.KLoggingChannel
@@ -22,7 +22,7 @@ class UuidRepositoryNamingTest {
             JavaUuidSoftDeletedR2dbcRepository::class.java,
         ).map(Class<*>::getName)
 
-        names.distinct().size shouldBeEqualTo names.size
+        names.distinct() shouldHaveSize names.size
         names.all { it.substringAfterLast('.').contains("Uuid") }.shouldBeTrue()
         names.none { it.substringAfterLast('.').contains("UUID") }.shouldBeTrue()
     }
@@ -37,6 +37,6 @@ class UuidRepositoryNamingTest {
 
         val aliases = listOf(kotlinR2dbc, javaR2dbc, kotlinSoftDeleted, javaSoftDeleted)
 
-        aliases.size shouldBeEqualTo 4
+        aliases shouldHaveSize 4
     }
 }

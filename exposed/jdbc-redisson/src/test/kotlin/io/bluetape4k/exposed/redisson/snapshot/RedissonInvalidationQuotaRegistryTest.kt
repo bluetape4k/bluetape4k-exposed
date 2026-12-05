@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.redisson.snapshot
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBe
 import io.bluetape4k.assertions.shouldBeEmpty
@@ -61,7 +62,7 @@ class RedissonInvalidationQuotaRegistryTest {
         val firstClient = equalToEveryClientProxy()
         val secondClient = equalToEveryClientProxy()
 
-        (firstClient == secondClient).shouldBeTrue()
+        firstClient shouldBeEqualTo secondClient
         val first = registry.quotaFor(firstClient, maxOutstandingChunks = 1, maxOutstandingEncodedBytes = 8)
         val second = registry.quotaFor(secondClient, maxOutstandingChunks = 2, maxOutstandingEncodedBytes = 16)
 
@@ -89,7 +90,7 @@ class RedissonInvalidationQuotaRegistryTest {
             )
             .run()
 
-        leases.size shouldBeEqualTo 4
+        leases shouldHaveSize 4
         quota.health() shouldBeEqualTo SnapshotInvalidationQuotaHealth(4, 4, 4, 4, 28, true)
 
         leases.forEach {
@@ -154,7 +155,7 @@ class RedissonInvalidationQuotaRegistryTest {
         val replacementClient = equalToEveryClientProxy()
         registry.quotaFor(replacementClient, maxOutstandingChunks = 2, maxOutstandingEncodedBytes = 16)
 
-        registeredWeakKeys(registry).size shouldBeEqualTo 1
+        registeredWeakKeys(registry) shouldHaveSize 1
         registeredWeakKeys(registry).single().get() shouldBe replacementClient
     }
 

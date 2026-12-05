@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.redisson.snapshot
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldNotContain
@@ -89,7 +90,7 @@ class SnapshotRedissonApiUsageTest {
             "io.bluetape4k.exposed.redisson.snapshot.SnapshotRedissonCodecKt",
         ).declaredMethods.filter { Modifier.isPublic(it.modifiers) && it.name == "snapshotRedissonCodec" }
 
-        factoryMethods.size shouldBeEqualTo 1
+        factoryMethods shouldHaveSize 1
         factoryMethods.single().parameterTypes.toList() shouldBeEqualTo listOf(
             org.redisson.client.codec.Codec::class.java,
             String::class.java,

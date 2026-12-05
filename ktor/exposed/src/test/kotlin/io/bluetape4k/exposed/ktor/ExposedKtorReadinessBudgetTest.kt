@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.ktor
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeGreaterThan
@@ -386,7 +387,7 @@ class ExposedKtorReadinessBudgetTest {
             buffer.droppedCount shouldBeEqualTo 0L
             buffer.observerFailureCount shouldBeEqualTo 0L
             timerCount(registry, "snapshot", SUCCESS_OUTCOME, kind = "snapshot") shouldBeEqualTo rounds.toLong()
-            registry.meters.size shouldBeEqualTo 8
+            registry.meters shouldHaveSize 8
             registry.meters.filter { it.id.type.name == "GAUGE" }.forEach { meter ->
                 meter.measure().forEach { value ->
                     (value.value.isNaN() || value.value >= 0.0).shouldBeTrue()

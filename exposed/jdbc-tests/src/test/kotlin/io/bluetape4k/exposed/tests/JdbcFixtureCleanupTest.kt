@@ -87,7 +87,7 @@ class JdbcFixtureCleanupTest {
 
         retainJdbcFailure(primary, primary) shouldBeSameInstanceAs primary
 
-        primary.suppressed.size shouldBeEqualTo 0
+        primary.suppressed shouldHaveSize 0
 
         withDb(fixture) {
             cleanupJdbcFixture(primary, recover = false) {

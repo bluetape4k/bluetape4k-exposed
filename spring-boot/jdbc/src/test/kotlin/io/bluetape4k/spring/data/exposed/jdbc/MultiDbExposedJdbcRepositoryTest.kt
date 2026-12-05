@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.jdbc
 
+import io.bluetape4k.assertions.shouldNotContainIgnoringCase
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeNull
@@ -304,8 +305,8 @@ class MultiDbExposedJdbcRepositoryTest: AbstractExposedTest() {
             }
             names.map { it.name } shouldBeEqualTo listOf("A%lice", "Axxlice")
             selectStatements(statements) shouldHaveSize 1
-            selectStatements(statements).single().contains("email", ignoreCase = true).shouldBeFalse()
-            selectStatements(statements).single().contains("age", ignoreCase = true).shouldBeFalse()
+            selectStatements(statements).single() shouldNotContainIgnoringCase "email"
+            selectStatements(statements).single() shouldNotContainIgnoringCase "age"
 
             val containingLiteralPercent = Example.of(
                 literalPercent,

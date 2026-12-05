@@ -96,7 +96,7 @@ class Issue692CustomIdLoaderTest: AbstractR2dbcRedissonTest() {
                 val selects = sqlStatements.filter { it.trimStart().startsWithIgnoreCase("SELECT") }
                     .onEach { log.debug { "selects=$it" } }
 
-                selects.size shouldBeEqualTo 3
+                selects shouldHaveSize 3
                 selects.all { it.containsIgnoreCase("LIMIT") }.shouldBeTrue()
                 selects.drop(1).all { it.containsIgnoreCase("OFFSET") }.shouldBeTrue()
                 selects.none { it.contains(">") }.shouldBeTrue()
@@ -240,7 +240,7 @@ class Issue692CustomIdLoaderTest: AbstractR2dbcRedissonTest() {
                     )
                     loader.useLoader {
                         val iterator = loader.loadAllKeys()
-                        iterator.hasNext().await() shouldBeEqualTo true
+                        iterator.hasNext().await().shouldBeTrue()
                         iterator.next().await().value shouldBeEqualTo "a01"
 
                         callerJob.cancel()
@@ -251,7 +251,7 @@ class Issue692CustomIdLoaderTest: AbstractR2dbcRedissonTest() {
                         .filter { it.trimStart().startsWithIgnoreCase("SELECT") }
                         .onEach { log.debug { "select=$it" } }
 
-                    selects.size shouldBeEqualTo 1
+                    selects shouldHaveSize 1
                 } finally {
                     callerJob.cancel()
                     callerJob.joinUntil(5.seconds)

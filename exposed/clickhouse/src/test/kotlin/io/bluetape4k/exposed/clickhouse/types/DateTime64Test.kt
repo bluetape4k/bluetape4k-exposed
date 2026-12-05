@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.clickhouse.types
 
+import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldHaveSize
@@ -16,7 +17,6 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.fail
 import java.time.Instant
 
 /**
@@ -129,17 +129,11 @@ class DateTime64Test: AbstractClickHouseTest() {
 
     @Test
     fun `precision out of range throws`() {
-        try {
+        assertFailsWith<IllegalArgumentException> {
             DateTime64ColumnType(-1)
-            fail("expected IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // expected
         }
-        try {
+        assertFailsWith<IllegalArgumentException> {
             DateTime64ColumnType(10)
-            fail("expected IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // expected
         }
     }
 }

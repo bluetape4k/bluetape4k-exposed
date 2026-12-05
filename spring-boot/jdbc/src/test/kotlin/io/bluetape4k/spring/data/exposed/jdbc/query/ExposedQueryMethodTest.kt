@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.jdbc.query
 
+import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeNull
@@ -54,7 +55,7 @@ class ExposedQueryMethodTest {
 
         val sql = qm.getAnnotatedQuery()
         sql.shouldNotBeNull()
-        sql.contains("users").shouldBeTrue()
+        sql shouldContain "users"
     }
 
     @Test

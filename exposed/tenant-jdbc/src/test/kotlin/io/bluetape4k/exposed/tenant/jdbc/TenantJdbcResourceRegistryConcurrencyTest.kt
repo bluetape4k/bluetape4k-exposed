@@ -9,6 +9,7 @@ import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeInstanceOf
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldNotBeNull
+import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.concurrent.asCompletableFuture
 import io.bluetape4k.concurrent.await
 import io.bluetape4k.concurrent.awaitTermination
@@ -28,7 +29,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
-import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
 class TenantJdbcResourceRegistryConcurrencyTest {

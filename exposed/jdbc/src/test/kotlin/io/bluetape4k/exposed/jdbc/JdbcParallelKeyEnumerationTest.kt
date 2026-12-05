@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.jdbc
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBe
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -160,7 +161,7 @@ class JdbcParallelKeyEnumerationTest: AbstractExposedTest() {
             )
 
             ids shouldBeEqualTo listOf(1L, 3L, 4L, 5L, 6L)
-            ids.size shouldBeEqualTo ids.distinct().size
+            ids shouldHaveSize ids.distinct().size
         }
     }
 

@@ -1,5 +1,6 @@
 package io.bluetape4k.batch.r2dbc
 
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.apache.startsWithIgnoreCase
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
@@ -182,7 +183,7 @@ class R2dbcBatchWriterMultiRowValuesTest: AbstractBatchR2dbcTest() {
             }
 
             oversizedBound shouldBeEqualTo 0
-            failure.message.orEmpty().contains("secret-payload").not().shouldBeTrue()
+            failure.message.orEmpty() shouldNotContain "secret-payload"
             observer.entries.filter { it.sql.isInsert() } shouldHaveSize 1
 
             WriterTable.selectAll().count() shouldBeEqualTo maxRows.toLong()

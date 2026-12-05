@@ -1,5 +1,8 @@
 package io.bluetape4k.spring.data.exposed.jdbc.ddd
 
+import io.bluetape4k.assertions.shouldNotBeSameInstanceAs
+import io.bluetape4k.assertions.shouldBeSameInstanceAs
+import io.bluetape4k.assertions.shouldNotContainIgnoringCase
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -335,7 +338,7 @@ class ExposedAggregateEventPublisherTest {
                     publisher.publishAfterSave(aggregate)
                     error("publication must fail")
                 } catch (caught: IllegalArgumentException) {
-                    (caught === failure).shouldBeTrue()
+                    caught shouldBeSameInstanceAs failure
                 }
             }
         }
@@ -357,7 +360,7 @@ class ExposedAggregateEventPublisherTest {
                     publisher.publishAfterSave(aggregate)
                     error("publication must fail")
                 } catch (caught: AssertionError) {
-                    (caught === failure).shouldBeTrue()
+                    caught shouldBeSameInstanceAs failure
                 }
             }
         }
@@ -386,7 +389,7 @@ class ExposedAggregateEventPublisherTest {
                 try {
                     publisher.publishAfterSave(aggregate)
                 } catch (caught: IllegalStateException) {
-                    (caught === failure).shouldBeTrue()
+                    caught shouldBeSameInstanceAs failure
                 }
             }
         }
@@ -555,7 +558,7 @@ class ExposedAggregateEventPublisherTest {
                 jdbcTemplate.update("INSERT INTO DOMAIN_EVENT_TEST(ID) VALUES (?)", inner.id.value)
                 publisher.publishAfterSave(inner)
                 innerSynchronization = currentPublisherSynchronization()
-                (innerSynchronization !== outerSynchronization).shouldBeTrue()
+                innerSynchronization shouldNotBeSameInstanceAs outerSynchronization
             }
             currentPublisherSynchronization() shouldBe outerSynchronization
             outer.domainEvents() shouldHaveSize 1
@@ -854,9 +857,9 @@ class ExposedAggregateEventPublisherTest {
             append(event.formattedMessage)
             append(event.mdcPropertyMap)
         }
-        rendered.contains("sensitive", ignoreCase = true).shouldBeFalse()
-        rendered.contains("secret", ignoreCase = true).shouldBeFalse()
-        rendered.contains("pii", ignoreCase = true).shouldBeFalse()
+        rendered shouldNotContainIgnoringCase "sensitive"
+        rendered shouldNotContainIgnoringCase "secret"
+        rendered shouldNotContainIgnoringCase "pii"
     }
 
     @JvmInline

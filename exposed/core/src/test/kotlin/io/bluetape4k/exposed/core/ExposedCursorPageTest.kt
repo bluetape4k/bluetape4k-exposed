@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.core
 
+import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
@@ -24,7 +25,7 @@ class ExposedCursorPageTest {
 
         log.debug { "page=$page" }
         page.content shouldBeEqualTo listOf("a", "b")
-        page.nextCursor shouldBeEqualTo null
+        page.nextCursor.shouldBeNull()
         page.hasNext.shouldBeFalse()
     }
 

@@ -2,6 +2,7 @@
 
 package io.bluetape4k.exposed.jdbc.caffeine.snapshot
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldContain
@@ -84,7 +85,7 @@ class SnapshotCacheCommonApiCompileTest {
         stageInvalidationMutation(transaction, bridge, remote, 3L)
 
         hit.snapshot?.value shouldBeEqualTo Payload("hit")
-        bridge.interceptors.size shouldBeEqualTo 1
+        bridge.interceptors shouldHaveSize 1
     }
 
     @Test

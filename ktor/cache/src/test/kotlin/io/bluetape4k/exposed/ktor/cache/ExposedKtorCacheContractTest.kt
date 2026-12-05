@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.ktor.cache
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldNotBe
@@ -41,7 +42,7 @@ class ExposedKtorCacheContractTest {
         val source = mutableListOf(ExposedKtorCacheContributor.custom("orders") { ExposedKtorCacheStatus.UP })
         val config = ExposedKtorCacheReadinessConfig(source)
         source += ExposedKtorCacheContributor.custom("other") { ExposedKtorCacheStatus.UP }
-        config.contributors.size shouldBeEqualTo 1
+        config.contributors shouldHaveSize 1
 
         assertFailsWith<UnsupportedOperationException> {
             @Suppress("UNCHECKED_CAST")

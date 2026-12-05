@@ -1,8 +1,8 @@
 plugins { kotlin("jvm") version "2.4.10" }
 
-val moduleVersion = providers.environmentVariable("ISSUE731_MODULE_VERSION").orElse("2.0.0").get()
+val moduleVersion = providers.environmentVariable("ISSUE731_MODULE_VERSION").orElse("2.2.0-SNAPSHOT").get()
 val legacyModuleVersion = providers.environmentVariable("ISSUE731_LEGACY_MODULE_VERSION").orElse("1.12.1").get()
-val bluetapeBomVersion = providers.environmentVariable("ISSUE731_BLUETAPE_BOM_VERSION").orElse("2.0.0-SNAPSHOT").get()
+val bluetapeBomVersion = providers.environmentVariable("ISSUE731_BLUETAPE_BOM_VERSION").orElse("2.2.0-SNAPSHOT").get()
 val sourceHead = providers.environmentVariable("ISSUE731_SOURCE_HEAD").orElse("").get()
 val expectedHead = providers.environmentVariable("ISSUE731_EXPECTED_HEAD").orElse(sourceHead).get()
 

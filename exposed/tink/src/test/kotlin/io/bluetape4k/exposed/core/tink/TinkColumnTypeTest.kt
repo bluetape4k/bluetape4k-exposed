@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.core.tink
 
+import io.bluetape4k.assertions.shouldBeNull
 import com.google.crypto.tink.aead.AesGcmKeyManager
 import com.google.crypto.tink.daead.AesSivKeyManager
 import io.bluetape4k.assertions.assertFailsWith
@@ -336,12 +337,12 @@ class TinkColumnTypeTest: AbstractExposedTest() {
             }
 
             val row = nullableTable.selectAll().where { nullableTable.id eq id }.single()
-            row[nullableTable.aeadSecret] shouldBeEqualTo null
-            row[nullableTable.daeadSecret] shouldBeEqualTo null
-            row[nullableTable.aeadData] shouldBeEqualTo null
-            row[nullableTable.daeadData] shouldBeEqualTo null
-            row[nullableTable.aeadBlob] shouldBeEqualTo null
-            row[nullableTable.daeadBlob] shouldBeEqualTo null
+            row[nullableTable.aeadSecret].shouldBeNull()
+            row[nullableTable.daeadSecret].shouldBeNull()
+            row[nullableTable.aeadData].shouldBeNull()
+            row[nullableTable.daeadData].shouldBeNull()
+            row[nullableTable.aeadBlob].shouldBeNull()
+            row[nullableTable.daeadBlob].shouldBeNull()
         }
     }
 

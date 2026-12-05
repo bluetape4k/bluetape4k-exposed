@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.r2dbc.repository.support
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.logging.KLogging
@@ -58,7 +59,7 @@ class ExposedR2dbcRepositoryAbiCompatibilityTest {
 
         val constructors = SimpleExposedR2dbcRepository::class.java.declaredConstructors
             .filter { Modifier.isPublic(it.modifiers) }
-        constructors.size shouldBeEqualTo 1
+        constructors shouldHaveSize 1
         constructors.map { "<init> ${constructorDescriptor(it)}" } shouldBeEqualTo
                 expected[SimpleExposedR2dbcRepository::class.java.name]
 

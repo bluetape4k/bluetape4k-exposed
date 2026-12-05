@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.jdbc.repository
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.apache.containsIgnoreCase
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -204,7 +205,7 @@ class JdbcRepositoryCursorPaginationTest: AbstractExposedTest() {
             nextPage.hasNext.shouldBeTrue()
 
             log.debug { "connectionIds = $connectionIds" }
-            connectionIds.distinct().size shouldBeEqualTo 3
+            connectionIds.distinct() shouldHaveSize 3
         } finally {
             transaction(database) {
                 SchemaUtils.drop(CursorPaginationTable)
@@ -264,7 +265,7 @@ class JdbcRepositoryCursorPaginationTest: AbstractExposedTest() {
             val selectStatements = sqlStatements.filter {
                 it.trimStart().startsWith("SELECT", ignoreCase = true)
             }
-            selectStatements.size shouldBeEqualTo 1
+            selectStatements shouldHaveSize 1
             sqlStatements.none { it.containsIgnoreCase("count(") }.shouldBeTrue()
 
             val sql = selectStatements.single().lowercase()

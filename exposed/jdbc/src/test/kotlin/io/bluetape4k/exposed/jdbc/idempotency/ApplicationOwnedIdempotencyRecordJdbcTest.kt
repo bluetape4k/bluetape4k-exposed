@@ -136,7 +136,7 @@ class ApplicationOwnedIdempotencyRecordJdbcTest: AbstractExposedTest() {
                 FINGERPRINT_A,
                 "owner-c",
                 1_200L
-            ).shouldBeEqualTo(IdempotencyAcquireResult.Completed("result-201"))
+            ) shouldBeEqualTo IdempotencyAcquireResult.Completed("result-201")
         }
     }
 

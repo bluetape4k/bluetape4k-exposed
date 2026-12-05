@@ -1,5 +1,7 @@
 package io.bluetape4k.examples.exposed.ktor.order
 
+import io.bluetape4k.assertions.shouldBeTrue
+import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.logging.KLogging
@@ -24,7 +26,7 @@ class OrderDomainTest {
 
         val changed = order.confirm(confirmedAt)
 
-        changed shouldBeEqualTo true
+        changed.shouldBeTrue()
         order.status shouldBeEqualTo OrderStatus.CONFIRMED
         order.updatedAt shouldBeEqualTo confirmedAt
         order.domainEvents() shouldBeEqualTo listOf(OrderConfirmed(id, confirmedAt))
@@ -37,7 +39,7 @@ class OrderDomainTest {
 
         val changed = order.confirm(confirmedAt.plusSeconds(1))
 
-        changed shouldBeEqualTo false
+        changed.shouldBeFalse()
         order.updatedAt shouldBeEqualTo confirmedAt
         order.domainEvents() shouldHaveSize 1
     }

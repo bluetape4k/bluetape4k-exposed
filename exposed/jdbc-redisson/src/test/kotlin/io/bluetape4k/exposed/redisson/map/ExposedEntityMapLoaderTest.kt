@@ -6,7 +6,6 @@ import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldBeTrue
-import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.assertions.shouldNotContain
@@ -110,7 +109,7 @@ class ExposedEntityMapLoaderTest: AbstractExposedTest() {
             ids shouldBeEqualTo ids.sorted()
 
             val selects = sqlStatements.filter { it.trimStart().startsWith("SELECT", ignoreCase = true) }
-            selects.size shouldBeEqualTo 3
+            selects shouldHaveSize 3
             selects.none { it.contains("offset", ignoreCase = true) }.shouldBeTrue()
             selects.drop(1).all { it.contains(">") }.shouldBeTrue()
         }
@@ -142,7 +141,7 @@ class ExposedEntityMapLoaderTest: AbstractExposedTest() {
             val selects = sqlStatements.filter { it.trimStart().startsWith("SELECT", ignoreCase = true) }
 
             ids shouldHaveSize 101
-            selects.size shouldBeEqualTo 7
+            selects shouldHaveSize 7
             selects.all { it.contains("limit", ignoreCase = true) }.shouldBeTrue()
             selects.drop(1).all { it.contains(">") }.shouldBeTrue()
         }

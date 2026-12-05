@@ -1,5 +1,7 @@
 package io.bluetape4k.exposed.examples.modulith
 
+import io.bluetape4k.assertions.shouldBeEmpty
+import io.bluetape4k.assertions.shouldHaveSize
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.LoggerContext
 import ch.qos.logback.classic.spi.ILoggingEvent
@@ -99,8 +101,8 @@ class DddSpringModulithDemoApplicationTest {
                 publications.countByStatus(Status.PUBLISHED) shouldBeEqualTo 0
                 publications.countByStatus(Status.FAILED) shouldBeEqualTo 0
             }
-            reservations.existsByOrderId(accepted.id) shouldBeEqualTo true
-            accepted.domainEvents().isEmpty().shouldBeTrue()
+            reservations.existsByOrderId(accepted.id).shouldBeTrue()
+            accepted.domainEvents().shouldBeEmpty()
         }
     }
 
@@ -173,7 +175,7 @@ class DddSpringModulithDemoApplicationTest {
             val publications = second.getBean<EventPublicationRepository>()
 
             await.atMost(Duration.ofSeconds(5)).untilAsserted {
-                reservations.existsByOrderId(orderId) shouldBeEqualTo true
+                reservations.existsByOrderId(orderId).shouldBeTrue()
                 reservations.count() shouldBeEqualTo 1L
                 publications.countByStatus(Status.COMPLETED) shouldBeEqualTo 1
             }
@@ -195,7 +197,7 @@ class DddSpringModulithDemoApplicationTest {
                 )
             }.aggregate
 
-            failedOrder.domainEvents().size shouldBeEqualTo 1
+            failedOrder.domainEvents() shouldHaveSize 1
             orders.count() shouldBeEqualTo 0L
             reservations.count() shouldBeEqualTo 0L
             publications.countByStatus(Status.PUBLISHED) shouldBeEqualTo 0
@@ -224,7 +226,7 @@ class DddSpringModulithDemoApplicationTest {
                 )
             }.aggregate
 
-            order.domainEvents().size shouldBeEqualTo 1
+            order.domainEvents() shouldHaveSize 1
             orders.count() shouldBeEqualTo 0L
             reservations.count() shouldBeEqualTo 0L
             publications.countByStatus(Status.PUBLISHED) shouldBeEqualTo 0

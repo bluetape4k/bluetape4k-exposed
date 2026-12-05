@@ -2,6 +2,7 @@
 
 package io.bluetape4k.exposed.cache.snapshot
 
+import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBe
 import io.bluetape4k.assertions.shouldBeEmpty
@@ -50,7 +51,7 @@ class SnapshotTransactionCoordinatorTest {
         stageInvalidationMutation(transaction, bridge, store, 1L)
         stageInvalidationMutation(transaction, bridge, store, 2L)
 
-        bridge.interceptors.size shouldBeEqualTo 1
+        bridge.interceptors shouldHaveSize 1
         bridge.current = false
 
         assertFailsWith<IllegalStateException> {
@@ -89,7 +90,7 @@ class SnapshotTransactionCoordinatorTest {
             stageSnapshotMutation(transaction, retryBridge, store, miss, CacheSnapshot(Payload("one")), VALIDATOR)
         }
         store.claimCount shouldBeEqualTo 0
-        retryBridge.interceptors.size shouldBeEqualTo 0
+        retryBridge.interceptors shouldHaveSize 0
 
         val validBridge = TestBridge()
         stageInvalidationMutation(transaction, validBridge, store, 1L)
@@ -194,7 +195,7 @@ class SnapshotTransactionCoordinatorTest {
 
         bridge.rollback(transaction)
 
-        store.invalidations.shouldBeEqualTo(emptyList())
+        store.invalidations shouldBeEqualTo emptyList()
         assertFailsWith<IllegalStateException> {
             stageInvalidationMutation(transaction, bridge, store, 2L)
         }
@@ -241,7 +242,7 @@ class SnapshotTransactionCoordinatorTest {
         bridge.commit(transaction)
 
         first.invalidations shouldBeEqualTo listOf(listOf(1L))
-        second.invalidations.shouldBeEqualTo(emptyList())
+        second.invalidations shouldBeEqualTo emptyList()
     }
 
     @Test
@@ -441,8 +442,8 @@ class SnapshotTransactionCoordinatorTest {
             invalidationFailure = IllegalArgumentException(),
         )
 
-        (first.failureBuffer === failures).shouldBeTrue()
-        (second.failureBuffer === failures).shouldBeTrue()
+        first.failureBuffer shouldBeSameInstanceAs failures
+        second.failureBuffer shouldBeSameInstanceAs failures
         stageInvalidationMutation(transaction, bridge, first, 1L)
         stageInvalidationMutation(transaction, bridge, second, 2L)
         bridge.commit(transaction)

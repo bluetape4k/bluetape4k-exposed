@@ -3,10 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SOURCE_HEAD="$(git -C "$ROOT_DIR" rev-parse HEAD)"
-MODULE_VERSION="${ISSUE731_MODULE_VERSION:-2.0.0}"
+MODULE_VERSION="${ISSUE731_MODULE_VERSION:-2.2.0-SNAPSHOT}"
 LEGACY_MODULE_VERSION="${ISSUE731_LEGACY_MODULE_VERSION:-1.12.1}"
-BLUETAPE_BOM_VERSION="${ISSUE731_BLUETAPE_BOM_VERSION:-2.0.0-SNAPSHOT}"
-BLUETAPE_VERSION="${ISSUE731_BLUETAPE_VERSION:-2.0.0-SNAPSHOT}"
+BLUETAPE_BOM_VERSION="${ISSUE731_BLUETAPE_BOM_VERSION:-2.2.0-SNAPSHOT}"
+BLUETAPE_VERSION="${ISSUE731_BLUETAPE_VERSION:-2.2.0-SNAPSHOT}"
 KEEP_REPO="${ISSUE731_MAVEN_LOCAL_REPO:-}"
 
 if [[ -n "$KEEP_REPO" ]]; then
@@ -43,16 +43,17 @@ stage_cached_coordinate() {
 # The exposed POMs intentionally import the current projects BOM. Stage only
 # the exact ecosystem coordinates required by this checkout; do not copy a
 # user's entire Maven local repository into the isolated fixture repository.
-for module_dir in "$HOME/.gradle/caches/modules-2/files-2.1/io.github.bluetape4k"/*/2.0.0-SNAPSHOT; do
+cache_root="$HOME/.gradle/caches/modules-2/files-2.1/io.github.bluetape4k"
+for module_dir in "$cache_root"/*/"$BLUETAPE_VERSION"; do
   [[ -d "$module_dir" ]] || continue
-  module_name="${module_dir%/2.0.0-SNAPSHOT}"
+  module_name="${module_dir%/$BLUETAPE_VERSION}"
   module_name="${module_name##*/}"
-  stage_cached_coordinate "io.github.bluetape4k" "$module_name" "2.0.0-SNAPSHOT"
+  stage_cached_coordinate "io.github.bluetape4k" "$module_name" "$BLUETAPE_VERSION"
 done
 stage_cached_coordinate "io.github.bluetape4k" "bluetape4k-dependencies" "$BLUETAPE_BOM_VERSION"
 
 # The dependency-repository checkout is a separate release train and its
-# 2.0.0-SNAPSHOT may not be published yet. For this isolated check, provide a
+# $BLUETAPE_BOM_VERSION may not be published yet. For this isolated check, provide a
 # task-local alias that imports the exact cached projects BOM; no source or
 # user Maven local state is modified.
 if [[ ! -f "$MAVEN_LOCAL_REPO/io/github/bluetape4k/bluetape4k-dependencies/$BLUETAPE_BOM_VERSION/bluetape4k-dependencies-$BLUETAPE_BOM_VERSION.pom" ]]; then
@@ -90,7 +91,11 @@ gradle_args=(
 
 (
   cd "$ROOT_DIR"
-  ./gradlew exportPublicationInventory publishPublicationValidation "${gradle_args[@]}"
+  publication_args=("${gradle_args[@]}")
+  if [[ "$MODULE_VERSION" == *-SNAPSHOT ]]; then
+    publication_args+=("-PsnapshotVersion=-SNAPSHOT")
+  fi
+  ./gradlew exportPublicationInventory publishPublicationValidation "${publication_args[@]}"
 )
 
 # Resolve non-project dependencies once into the same task-local cache, then

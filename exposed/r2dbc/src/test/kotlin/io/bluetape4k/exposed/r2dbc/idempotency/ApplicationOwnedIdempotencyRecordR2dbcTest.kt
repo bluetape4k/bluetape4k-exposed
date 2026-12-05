@@ -97,8 +97,8 @@ class ApplicationOwnedIdempotencyRecordR2dbcTest: AbstractExposedR2dbcTest() {
             fixture.finalize("order-command", "idem-finalize", "owner-a", "result-overwrite", 1_150L)
                 .shouldBeFalse()
 
-            fixture.acquire("order-command", "idem-finalize", FINGERPRINT_A, "owner-c", 1_200L)
-                .shouldBeEqualTo(IdempotencyAcquireResult.Completed("result-201"))
+            fixture.acquire("order-command", "idem-finalize", FINGERPRINT_A, "owner-c", 1_200L) shouldBeEqualTo
+                IdempotencyAcquireResult.Completed("result-201")
         }
     }
 

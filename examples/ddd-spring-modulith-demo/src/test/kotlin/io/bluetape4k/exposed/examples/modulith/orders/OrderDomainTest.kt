@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.examples.modulith.orders
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.exposed.examples.modulith.orders.events.OrderAcceptedEvent
@@ -43,8 +44,8 @@ class OrderDomainTest {
                 .parsePrefixedUuid("event-")
         }
 
-        aggregateIds.toSet().size shouldBeEqualTo aggregateIds.size
-        eventIds.toSet().size shouldBeEqualTo eventIds.size
+        aggregateIds.toSet() shouldHaveSize aggregateIds.size
+        eventIds.toSet() shouldHaveSize eventIds.size
 
         aggregateIds.map { it.uuidV7Timestamp() }.zipWithNext()
             .all { (previous, next) -> previous <= next }.shouldBeTrue()

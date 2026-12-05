@@ -5,6 +5,7 @@
 
 package io.bluetape4k.exposed.redisson.snapshot
 
+import io.bluetape4k.assertions.shouldContain
 import eu.rekawek.toxiproxy.Proxy
 import eu.rekawek.toxiproxy.ToxiproxyClient
 import io.bluetape4k.assertions.assertFailsWith
@@ -110,11 +111,11 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
         val fingerprint = "a".repeat(64)
         val codec = codec()
 
-        verifyOrClaimSnapshotNamespace(first, namespace, fingerprint, 2.seconds())
-            .shouldBeEqualTo(SnapshotNamespaceMarkerVerification.CLAIMED)
+        verifyOrClaimSnapshotNamespace(first, namespace, fingerprint, 2.seconds()) shouldBeEqualTo
+            SnapshotNamespaceMarkerVerification.CLAIMED
 
-        verifyOrClaimSnapshotNamespace(second, namespace, fingerprint, 2.seconds())
-            .shouldBeEqualTo(SnapshotNamespaceMarkerVerification.MATCHED)
+        verifyOrClaimSnapshotNamespace(second, namespace, fingerprint, 2.seconds()) shouldBeEqualTo
+            SnapshotNamespaceMarkerVerification.MATCHED
 
         assertFailsWith<IllegalStateException> {
             verifyOrClaimSnapshotNamespace(second, namespace, "b".repeat(64), 2.seconds())
@@ -123,14 +124,14 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
         val map = localMap(first, codec, config(namespace))
         map[1L] = "value"
 
-        clearMapRetainingMarker(second, codec, namespace, fingerprint).outcome
-            .shouldBeEqualTo(SnapshotNamespaceCleanupOutcome.MARKER_RETAINED)
+        clearMapRetainingMarker(second, codec, namespace, fingerprint).outcome shouldBeEqualTo
+            SnapshotNamespaceCleanupOutcome.MARKER_RETAINED
 
-        verifyOrClaimSnapshotNamespace(first, namespace, fingerprint, 2.seconds())
-            .shouldBeEqualTo(SnapshotNamespaceMarkerVerification.MATCHED)
+        verifyOrClaimSnapshotNamespace(first, namespace, fingerprint, 2.seconds()) shouldBeEqualTo
+            SnapshotNamespaceMarkerVerification.MATCHED
 
-        clearSnapshotNamespace(first, codec, namespace, fingerprint).outcome
-            .shouldBeEqualTo(SnapshotNamespaceCleanupOutcome.COMPLETED)
+        clearSnapshotNamespace(first, codec, namespace, fingerprint).outcome shouldBeEqualTo
+            SnapshotNamespaceCleanupOutcome.COMPLETED
     }
 
     @Test
@@ -146,7 +147,7 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
         val database = Database.connect("jdbc:h2:mem:${UUID.randomUUID()};DB_CLOSE_DELAY=-1", driver = "org.h2.Driver")
 
         mapA[1L] = "stale"
-        mapB[1L].shouldBeEqualTo("stale")
+        mapB[1L] shouldBeEqualTo "stale"
         transaction(database) {
             maxAttempts = 1
             stageInvalidation(invalidator, 1L)
@@ -154,7 +155,7 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
         awaitCondition("peer invalidation namespace=$namespace key=1") { mapB[1L] == null }
 
         mapA[2L] = "rollback"
-        mapB[2L].shouldBeEqualTo("rollback")
+        mapB[2L] shouldBeEqualTo "rollback"
         assertFailsWith<RollbackSignal> {
             transaction(database) {
                 maxAttempts = 1
@@ -163,13 +164,13 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
             }
         }
         mapA[20L] = "commit-barrier"
-        mapB[20L].shouldBeEqualTo("commit-barrier")
+        mapB[20L] shouldBeEqualTo "commit-barrier"
         transaction(database) {
             maxAttempts = 1
             stageInvalidation(invalidator, 20L)
         }
         awaitCondition("post-rollback committed barrier namespace=$namespace key=20") { mapB[20L] == null }
-        mapB[2L].shouldBeEqualTo("rollback")
+        mapB[2L] shouldBeEqualTo "rollback"
     }
 
     @Test
@@ -203,14 +204,14 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
         }.shouldBeTrue()
 
         mapA[3L] = "stale"
-        mapB[3L].shouldBeEqualTo("stale")
-        mapB.cachedKeySet().contains(3L).shouldBeTrue()
+        mapB[3L] shouldBeEqualTo "stale"
+        mapB.cachedKeySet() shouldContain 3L
 
         ownedProxy.proxy.disable()
         try {
             clientB.isShutdown.shouldBeFalse()
             reconnectEvents.awaitDisconnect()
-            mapA.fastRemove(3L).shouldBeEqualTo(1)
+            mapA.fastRemove(3L) shouldBeEqualTo 1
             redisAvailable(clientA).shouldBeTrue()
         } finally {
             ownedProxy.proxy.enable()
@@ -350,9 +351,9 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
 
         val freshV1Client = newClient()
         val freshV1 = jdbcRedissonSnapshotInvalidator(freshV1Client, codec, Long::class, String::class, v1)
-        freshV1.compatibilityFingerprint.shouldBeEqualTo(rollbackV1.compatibilityFingerprint)
+        freshV1.compatibilityFingerprint shouldBeEqualTo rollbackV1.compatibilityFingerprint
         val freshV1Map = localMap(freshV1Client, codec, v1)
-        freshV1Map[1L].shouldBeEqualTo(null)
+        freshV1Map[1L].shouldBeNull()
         trace += "v1-fresh-client-empty"
 
         val rebuilt = transaction(database) {
@@ -361,9 +362,9 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
                 result.getString(1)
             }
         }
-        rebuilt.shouldBeEqualTo("database-v1")
+        rebuilt shouldBeEqualTo "database-v1"
         freshV1Map[1L] = rebuilt
-        freshV1Map[1L].shouldBeEqualTo("database-v1")
+        freshV1Map[1L] shouldBeEqualTo "database-v1"
         trace += "v1-rebuilt-from-database"
         freshV1.quotaHealth().outstandingChunks shouldBeEqualTo 0
         shutdownAppClient(freshV1Client)
@@ -378,8 +379,7 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
             .outcome shouldBeEqualTo SnapshotNamespaceCleanupOutcome.COMPLETED
         trace += "v2-rollback-cleaned"
 
-        trace.shouldBeEqualTo(
-            listOf(
+        trace shouldBeEqualTo listOf(
                 "v2-deployed",
                 "v1-writers-stopped",
                 "v1-rollout-cleaned",
@@ -390,8 +390,7 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
                 "v1-rebuilt-from-database",
                 "v1-rebuild-client-stopped",
                 "v2-rollback-cleaned",
-            ),
-        )
+            )
 
         assertFailsWith<IllegalArgumentException> {
             config(base)
@@ -592,7 +591,7 @@ class JdbcRedissonSnapshotInvalidatorIntegrationTest {
         private val subscriptionCount = AtomicInteger()
 
         override fun onSubscribe(channel: String) {
-            channel.shouldBeEqualTo(expectedChannel)
+            channel shouldBeEqualTo expectedChannel
             when (subscriptionCount.incrementAndGet()) {
                 1 -> initialSubscription.countDown()
                 2 -> resubscription.countDown()

@@ -1,5 +1,6 @@
 package io.bluetape4k.batch.core
 
+import io.bluetape4k.assertions.shouldBeGreaterThan
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeNull
@@ -47,8 +48,8 @@ class BatchLeaseRenewalTest {
         val claimedJobLease = claimedJob.leaseUntil.shouldNotBeNull()
         val renewedStepLease = renewed.stepExecution.leaseUntil.shouldNotBeNull()
         val claimedStepLease = claimedStep.leaseUntil.shouldNotBeNull()
-        (renewedJobLease > claimedJobLease).shouldBeTrue()
-        (renewedStepLease > claimedStepLease).shouldBeTrue()
+        renewedJobLease shouldBeGreaterThan claimedJobLease
+        renewedStepLease shouldBeGreaterThan claimedStepLease
     }
 
     @Test

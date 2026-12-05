@@ -2,6 +2,7 @@
 
 package io.bluetape4k.exposed.redisson.snapshot
 
+import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBe
 import io.bluetape4k.assertions.shouldBeEmpty
@@ -155,7 +156,7 @@ class JdbcRedissonSnapshotInvalidatorTest {
             )
 
             retry.quotaHealth() shouldBeEqualTo SnapshotInvalidationQuotaHealth(2, 0, 16, 0, 0, false)
-            client.options.size shouldBeEqualTo 1
+            client.options shouldHaveSize 1
         }
     }
 
@@ -703,7 +704,7 @@ class JdbcRedissonSnapshotInvalidatorTest {
             invalidator.submitInvalidation(listOf(invalidator.measure(1L)))
         }
 
-        (thrown === fatal).shouldBeTrue()
+        thrown shouldBeSameInstanceAs fatal
         invalidator.quotaHealth() shouldBeEqualTo SnapshotInvalidationQuotaHealth(1, 0, 8, 0, 0, false)
         invalidator.failureBuffer.size shouldBeEqualTo 0
     }
@@ -748,7 +749,7 @@ class JdbcRedissonSnapshotInvalidatorTest {
             completion.toCompletableFuture().get(5.seconds)
         }
 
-        (thrown.cause === fatal).shouldBeTrue()
+        thrown.cause shouldBeSameInstanceAs fatal
         invalidator.quotaHealth() shouldBeEqualTo SnapshotInvalidationQuotaHealth(1, 0, 8, 0, 0, false)
         invalidator.failureBuffer.size shouldBeEqualTo 0
     }
@@ -808,8 +809,7 @@ class JdbcRedissonSnapshotInvalidatorTest {
         }
         factories.map { it.parameterCount }.sorted() shouldBeEqualTo listOf(4, 6)
         Class.forName("io.bluetape4k.exposed.redisson.snapshot.JdbcRedissonSnapshotInvalidatorKt")
-            .declaredMethods.count { Modifier.isPublic(it.modifiers) && it.name == "quotaHealth" }
-            .shouldBeEqualTo(1)
+            .declaredMethods.count { Modifier.isPublic(it.modifiers) && it.name == "quotaHealth" } shouldBeEqualTo 1
     }
 
     private fun newInvalidator(

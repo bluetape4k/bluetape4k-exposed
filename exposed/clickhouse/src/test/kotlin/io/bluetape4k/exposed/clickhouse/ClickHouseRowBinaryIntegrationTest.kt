@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.clickhouse
 
+import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.logging.KLogging
 import org.junit.jupiter.api.RepeatedTest
@@ -71,8 +72,8 @@ class ClickHouseRowBinaryIntegrationTest: AbstractClickHouseTest() {
             fallbackResult.path shouldBeEqualTo ClickHouseBatchPath.JDBC_FALLBACK
             fallbackResult.updateCounts shouldBeEqualTo listOf(1)
 
-            provider.statementClasses.any { it.contains("WriterStatementImpl") } shouldBeEqualTo true
-            provider.statementClasses.any { it.contains("PreparedStatementImpl") } shouldBeEqualTo true
+            provider.statementClasses.any { it.contains("WriterStatementImpl") }.shouldBeTrue()
+            provider.statementClasses.any { it.contains("PreparedStatementImpl") }.shouldBeTrue()
             provider.executeBatchSizes shouldBeEqualTo listOf(2, 1, 1, 1)
             provider.statementCloseCount shouldBeEqualTo 3
             provider.connectionCloseCount shouldBeEqualTo provider.openedProfiles.size

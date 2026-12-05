@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.ktor.tenant.jdbc
 
+import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.coroutines.support.awaitUntil
@@ -238,7 +239,7 @@ class ExposedTenantJdbcTransactionTest {
             client.get("/tenant/a").bodyAsText().also { response ->
                 log.debug { "response=$response" }
                 response.substringBefore('@') shouldBeEqualTo "tenant-a"
-                response.substringAfter('@').contains("tenant-jdbc-worker").shouldBeTrue()
+                response.substringAfter('@') shouldContain "tenant-jdbc-worker"
             }
             client.get("/tenant/b").bodyAsText().substringBefore('@') shouldBeEqualTo "tenant-b"
 

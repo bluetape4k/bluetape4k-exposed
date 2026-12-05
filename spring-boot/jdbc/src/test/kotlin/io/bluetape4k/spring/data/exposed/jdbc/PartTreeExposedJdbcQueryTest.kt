@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.jdbc
 
+import io.bluetape4k.assertions.shouldBeGreaterOrEqualTo
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -173,7 +174,7 @@ class PartTreeExposedJdbcQueryTest: AbstractExposedJdbcRepositoryTest() {
         val page = userJdbcRepository.findAll(PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "age")))
         page.content shouldHaveSize 2
         page.totalElements shouldBeEqualTo 4L
-        (page.content[0].age >= page.content[1].age).shouldBeTrue()
+        page.content[0].age shouldBeGreaterOrEqualTo page.content[1].age
     }
 
     @Test

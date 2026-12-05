@@ -2,11 +2,11 @@
 
 package io.bluetape4k.exposed.redisson.snapshot
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBe
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
-import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.exposed.cache.snapshot.CacheSnapshot
@@ -65,7 +65,7 @@ class JdbcRedissonSnapshotTransactionTest {
         ).declaredMethods.filter {
             Modifier.isPublic(it.modifiers) && it.name == "stageInvalidation"
         }
-        methods.size shouldBeEqualTo 1
+        methods shouldHaveSize 1
         methods.single().parameterTypes.toList() shouldBeEqualTo listOf(
             JdbcTransaction::class.java,
             JdbcRedissonSnapshotInvalidator::class.java,
@@ -207,7 +207,7 @@ class JdbcRedissonSnapshotTransactionTest {
             }
         }
 
-        client.options.size shouldBeEqualTo 1
+        client.options shouldHaveSize 1
         map.submittedIds shouldBeEqualTo listOf(listOf(1L))
     }
 
@@ -305,7 +305,7 @@ class JdbcRedissonSnapshotTransactionTest {
             1,
             SubmissionFailure::class.java.name,
         )
-        failedEvent.toString().contains("secret.example").shouldBeFalse()
+        failedEvent.toString() shouldNotContain "secret.example"
         neverBuffer.size shouldBeEqualTo 0
         rejectedBuffer.poll() shouldBeEqualTo SnapshotCacheFailure(
             SnapshotStoreId("redisson-jdbc", "rejected:v1"),

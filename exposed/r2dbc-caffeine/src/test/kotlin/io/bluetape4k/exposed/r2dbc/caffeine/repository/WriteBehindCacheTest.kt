@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.caffeine.repository
 
+import io.bluetape4k.assertions.shouldBeGreaterOrEqualTo
 import com.github.benmanes.caffeine.cache.AsyncCache
 import com.github.benmanes.caffeine.cache.Caffeine
 import io.bluetape4k.assertions.assertFailsWith
@@ -556,7 +557,7 @@ class WriteBehindCacheTest {
                 val failure = assertFailsWith<IllegalStateException> {
                     repository.put(rejected.id, rejected)
                 }
-                failure.message.orEmpty().contains("INTERRUPTED").shouldBeTrue()
+                failure.message.orEmpty() shouldContain "INTERRUPTED"
             } finally {
                 token.complete(false)
                 closeThread.interrupt()
@@ -1085,7 +1086,7 @@ class WriteBehindCacheTest {
                     repeat(30) { index ->
                         repository.put(actor.id, actor.copy(firstName = "fast-$index"))
                         val drained = awaitHealthReport(repository) { it.queueDepth == 0 }
-                        (drained.queueDepth >= 0).shouldBeTrue()
+                        drained.queueDepth shouldBeGreaterOrEqualTo 0
                     }
                 } finally {
                     repository.close()

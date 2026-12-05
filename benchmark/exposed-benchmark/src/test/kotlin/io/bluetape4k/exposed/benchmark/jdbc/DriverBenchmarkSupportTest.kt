@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.benchmark.jdbc
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
@@ -12,7 +13,7 @@ class DriverBenchmarkSupportTest {
     fun `matrix covers two drivers two row counts and three pool sizes`() {
         val cases = jdbcDriverBenchmarkCases()
 
-        cases.size shouldBeEqualTo 12
+        cases shouldHaveSize 12
         cases.map { it.driver }.toSet() shouldBeEqualTo setOf(
             JdbcBenchmarkDriver.POSTGRESQL,
             JdbcBenchmarkDriver.MYSQL_V8
