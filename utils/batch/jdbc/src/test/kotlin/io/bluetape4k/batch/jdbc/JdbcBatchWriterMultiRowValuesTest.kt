@@ -1,5 +1,6 @@
 package io.bluetape4k.batch.jdbc
 
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.apache.startsWithIgnoreCase
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -165,7 +166,7 @@ class JdbcBatchWriterMultiRowValuesTest: AbstractBatchJdbcTest() {
             }
 
             oversizedBound shouldBeEqualTo 0
-            failure.message.orEmpty().contains("secret-payload").not().shouldBeTrue()
+            failure.message.orEmpty() shouldNotContain "secret-payload"
             observer.entries.filter { it.sql.isInsert() } shouldHaveSize 1
             countTarget(testDB) shouldBeEqualTo maxRows.toLong()
         }

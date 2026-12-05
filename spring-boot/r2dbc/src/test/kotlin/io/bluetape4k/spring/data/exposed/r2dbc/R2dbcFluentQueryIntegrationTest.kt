@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.r2dbc
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
@@ -125,7 +126,7 @@ class R2dbcFluentQueryIntegrationTest: AbstractExposedR2dbcRepositoryTest() {
                     .page(PageRequest.of(0, 2))
             }
 
-            page.content.size shouldBeEqualTo 2
+            page.content shouldHaveSize 2
             page.totalElements shouldBeEqualTo 3
 
             val unpagedWithLimit = userRepository.findBy(example) { query ->
@@ -135,7 +136,7 @@ class R2dbcFluentQueryIntegrationTest: AbstractExposedR2dbcRepositoryTest() {
                     .limit(1)
                     .page(Pageable.unpaged())
             }
-            unpagedWithLimit.content.size shouldBeEqualTo 1
+            unpagedWithLimit.content shouldHaveSize 1
             unpagedWithLimit.totalElements shouldBeEqualTo 3
 
             val slice = userRepository.findBy(example) { query ->

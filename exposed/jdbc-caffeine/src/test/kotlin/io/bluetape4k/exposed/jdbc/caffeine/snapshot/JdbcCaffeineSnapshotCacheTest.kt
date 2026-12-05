@@ -2,6 +2,8 @@
 
 package io.bluetape4k.exposed.jdbc.caffeine.snapshot
 
+import io.bluetape4k.assertions.shouldContain
+import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import com.github.benmanes.caffeine.cache.Cache
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -53,8 +55,8 @@ class JdbcCaffeineSnapshotCacheTest {
             failureBuffer = reifiedBuffer,
         )
 
-        (explicit.failureBuffer === explicitBuffer) shouldBeEqualTo true
-        (reified.failureBuffer === reifiedBuffer) shouldBeEqualTo true
+        explicit.failureBuffer shouldBeSameInstanceAs explicitBuffer
+        reified.failureBuffer shouldBeSameInstanceAs reifiedBuffer
         explicit.storeId.namespace shouldBeEqualTo "explicit:v1"
         reified.storeId.namespace shouldBeEqualTo "reified:v1"
     }
@@ -105,7 +107,7 @@ class JdbcCaffeineSnapshotCacheTest {
             (cache as SnapshotCacheStore<Long, Payload>).claimMiss(miss).prepare(CacheSnapshot(Payload("bad")))
         }
 
-        failure.message?.contains("non-negative") shouldBeEqualTo true
+        failure.message.orEmpty() shouldContain "non-negative"
     }
 
     @Test

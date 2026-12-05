@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.ktor
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.should
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -409,7 +410,7 @@ class ExposedKtorCacheHealthRoutesTest {
                 }
             }
         }
-        registry.meters.size shouldBeEqualTo 8
+        registry.meters shouldHaveSize 8
     }
 
     private fun bindings(

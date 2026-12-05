@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.cache.snapshot
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.apache.isAssignable
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
@@ -142,7 +143,7 @@ class SnapshotCacheStoreTest {
             val claimResults = claimAttempts.map { it.get(5.seconds) }
             claimResults.count { it.isSuccess } shouldBeEqualTo 1
             val claimFailures = claimResults.mapNotNull { it.exceptionOrNull() }
-            claimFailures.size shouldBeEqualTo 1
+            claimFailures shouldHaveSize 1
             claimFailures.single() shouldBeInstanceOf IllegalStateException::class
         } finally {
             start.countDown()
@@ -173,7 +174,7 @@ class SnapshotCacheStoreTest {
             val prepareResults = prepareAttempts.map { it.get(5.seconds) }
             prepareResults.count { it.isSuccess } shouldBeEqualTo 1
             val prepareFailures = prepareResults.mapNotNull { it.exceptionOrNull() }
-            prepareFailures.size shouldBeEqualTo 1
+            prepareFailures shouldHaveSize 1
             prepareFailures.single().shouldBeInstanceOf<IllegalStateException>()
         } finally {
             start.countDown()

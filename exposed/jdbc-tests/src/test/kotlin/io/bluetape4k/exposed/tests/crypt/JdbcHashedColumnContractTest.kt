@@ -196,7 +196,7 @@ class JdbcHashedColumnContractTest {
 
         // 검출기가 평문을 포함한 입력을 실제로 거부하는지 별도 대조한다.
         assertFailsWith<AssertionError> {
-            plainText.contains(plainText).shouldBeFalse()
+            plainText shouldNotContain plainText
         }
     }
 }

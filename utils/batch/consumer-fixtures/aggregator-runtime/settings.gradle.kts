@@ -10,6 +10,15 @@ dependencyResolutionManagement {
         .get()
     repositories {
         maven { url = uri(consumerRepo) }
+        maven {
+            name = "central-snapshots"
+            url = uri("https://central.sonatype.com/repository/maven-snapshots/")
+            metadataSources { mavenPom() }
+            content {
+                includeGroupAndSubgroups("io.github.bluetape4k")
+                excludeGroupAndSubgroups("io.github.bluetape4k.exposed")
+            }
+        }
         mavenCentral()
     }
 }

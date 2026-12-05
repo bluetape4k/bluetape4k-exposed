@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.tests.crypt
 
+import io.bluetape4k.assertions.shouldNotBeEmpty
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
@@ -195,7 +196,7 @@ class R2dbcHashedColumnContractTest {
             }
         }
 
-        statements.isNotEmpty().shouldBeTrue()
+        statements.shouldNotBeEmpty()
         generateSequence<Throwable>(failure) { it.cause }
             .filterIsInstance<R2dbcException>()
             .any { it.sqlState == "23505" }.shouldBeTrue()

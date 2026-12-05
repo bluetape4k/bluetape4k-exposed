@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.r2dbc.repository.support
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
@@ -83,7 +84,7 @@ class R2dbcPersistentPropertyResolverTest {
         val snapshot = resolver.snapshot(Example.of(User(name = "alpha", email = "x", age = 1), matcher))
 
         log.debug { "snapshot=$snapshot" }
-        snapshot.properties.size shouldBeEqualTo 1
+        snapshot.properties shouldHaveSize 1
         snapshot.properties.single().property shouldBeEqualTo "id"
         snapshot.properties.single().includeNull.shouldBeTrue()
     }

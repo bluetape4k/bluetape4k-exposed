@@ -1,7 +1,9 @@
 package io.bluetape4k.exposed.r2dbc.caffeine.snapshot
 
+import io.bluetape4k.assertions.shouldNotContain
+import io.bluetape4k.assertions.shouldContain
+import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
-import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.exposed.cache.snapshot.CacheSnapshot
 import io.bluetape4k.exposed.cache.snapshot.CaffeineSnapshotCacheConfig
@@ -81,14 +83,14 @@ class R2dbcSnapshotCacheApiUsageTest {
         val transactionMethods = transactionClass.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
         val transactionSignatures = transactionMethods.joinToString("\n") { it.toGenericString() }
 
-        publicConstructors.isEmpty() shouldBeEqualTo true
+        publicConstructors.shouldBeEmpty()
         factoryClass.declaredMethods.count { it.name == "r2dbcCaffeineSnapshotCache" } shouldBeEqualTo 2
         transactionMethods.count { it.name == "stageSnapshot" } shouldBeEqualTo 2
         transactionMethods.count { it.name == "stageInvalidation" } shouldBeEqualTo 1
-        factorySignatures.contains("kotlin.reflect.KClass").shouldBeTrue()
-        transactionSignatures.contains("R2dbcTransaction").shouldBeTrue()
-        transactionSignatures.contains("JdbcTransaction").shouldBeFalse()
-        transactionSignatures.contains("LocalCacheConfig").shouldBeFalse()
+        factorySignatures shouldContain "kotlin.reflect.KClass"
+        transactionSignatures shouldContain "R2dbcTransaction"
+        transactionSignatures shouldNotContain "JdbcTransaction"
+        transactionSignatures shouldNotContain "LocalCacheConfig"
     }
 
     private data class Payload(val value: String): Serializable

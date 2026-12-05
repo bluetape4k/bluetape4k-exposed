@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.repository
 
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
@@ -198,7 +199,7 @@ class R2dbcRepositoryCursorPaginationTest: AbstractExposedR2dbcTest() {
             }
             log.debug { "next=$next" }
             next.content.map(R2dbcCursorRecord::id) shouldBeEqualTo listOf(3L, 20L)
-            next.content.map(R2dbcCursorRecord::id).contains(2L).shouldBeFalse()
+            next.content.map(R2dbcCursorRecord::id) shouldNotContain 2L
         }
     }
 
@@ -244,7 +245,7 @@ class R2dbcRepositoryCursorPaginationTest: AbstractExposedR2dbcTest() {
                 it.trimStart().startsWith("SELECT", ignoreCase = true)
             }.onEach { log.debug { "select=$it" } }
 
-            selectStatements.size shouldBeEqualTo 1
+            selectStatements shouldHaveSize 1
             sqlStatements.none { it.contains("count(", ignoreCase = true) }.shouldBeTrue()
 
             val sql = selectStatements.single().lowercase()

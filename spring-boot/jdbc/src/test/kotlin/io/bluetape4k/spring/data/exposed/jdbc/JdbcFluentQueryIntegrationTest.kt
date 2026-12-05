@@ -254,7 +254,7 @@ class JdbcFluentQueryIntegrationTest: AbstractExposedJdbcRepositoryTest() {
             repository.findBy(example) {
                 it.sortBy(Sort.by("name")).page(PageRequest.of(0, 2))
             }
-            selectStatements(statements).first().contains("order by", ignoreCase = true).shouldBeFalse()
+            selectStatements(statements).first() shouldNotContainIgnoringCase "order by"
             log.debug { "statements=${statements.joinToString("\n")}" }
         }
     }

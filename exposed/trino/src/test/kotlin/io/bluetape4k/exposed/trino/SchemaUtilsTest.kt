@@ -1,7 +1,7 @@
 package io.bluetape4k.exposed.trino
 
+import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.assertions.shouldBeEqualTo
-import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.exposed.trino.domain.Events
 import io.bluetape4k.logging.KLogging
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
@@ -41,8 +41,8 @@ class SchemaUtilsTest: AbstractTrinoTest() {
         transaction(db) {
             val ddl = Events.createStatement().single()
 
-            ddl.contains("PRIMARY KEY").shouldBeFalse()
-            ddl.contains("CONSTRAINT").shouldBeFalse()
+            ddl shouldNotContain "PRIMARY KEY"
+            ddl shouldNotContain "CONSTRAINT"
         }
     }
 

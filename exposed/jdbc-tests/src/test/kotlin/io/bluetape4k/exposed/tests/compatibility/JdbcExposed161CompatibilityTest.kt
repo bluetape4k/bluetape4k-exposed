@@ -1,7 +1,6 @@
 package io.bluetape4k.exposed.tests.compatibility
 
 import io.bluetape4k.assertions.shouldBeEqualTo
-import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.exposed.tests.AbstractExposedTest
@@ -92,7 +91,7 @@ class JdbcExposed161CompatibilityTest: AbstractExposedTest() {
             val grouped = query.associate { row -> row[userName] to row[countExpr] }
             grouped shouldBeEqualTo mapOf("Admin" to 2L, "Pro" to 1L)
             query.forEach { row ->
-                row[JsonTable.payload].keys.contains("user").shouldBeTrue()
+                row[JsonTable.payload].keys shouldContain "user"
             }
         }
     }

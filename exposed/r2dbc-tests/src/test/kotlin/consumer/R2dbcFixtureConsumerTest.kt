@@ -1,5 +1,6 @@
 package consumer
 
+import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.exposed.r2dbc.tests.r2dbcTestDbFixture
 import io.bluetape4k.exposed.r2dbc.tests.withDb
@@ -53,7 +54,7 @@ class R2dbcFixtureConsumerTest {
                 it shouldBeEqualTo ApplicationDb.PRIMARY
             }
             calls shouldBeEqualTo 3
-            pool.isDisposed shouldBeEqualTo false
+            pool.isDisposed.shouldBeFalse()
         } finally {
             pool.dispose()
         }

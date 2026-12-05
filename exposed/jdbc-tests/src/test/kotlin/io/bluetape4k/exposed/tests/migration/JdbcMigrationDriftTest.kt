@@ -1,5 +1,7 @@
 package io.bluetape4k.exposed.tests.migration
 
+import io.bluetape4k.assertions.shouldNotBeEmpty
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -38,7 +40,7 @@ class JdbcMigrationDriftTest: AbstractExposedTest() {
                         JdbcMigrationEvolved,
                         withLogs = false,
                     )
-                    statements.size shouldBeEqualTo 1
+                    statements shouldHaveSize 1
 
                     val validated = validateAdditiveStatement(
                         statement = statements.single(),
@@ -78,7 +80,7 @@ class JdbcMigrationDriftTest: AbstractExposedTest() {
                         withLogs = false,
                     )
 
-                    statements.isNotEmpty().shouldBeTrue()
+                    statements.shouldNotBeEmpty()
                     statements.any {
                         isExpectedH2TypeChange(it, JdbcTypeChangeEvolved.tableName, "value")
                     }.shouldBeTrue()

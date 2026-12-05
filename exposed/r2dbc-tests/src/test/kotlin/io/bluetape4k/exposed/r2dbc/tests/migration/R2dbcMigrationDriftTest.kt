@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.tests.migration
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -51,7 +52,7 @@ class R2dbcMigrationDriftTest: AbstractExposedR2dbcTest() {
                         withLogs = false,
                     ).onEach { log.debug { "statement=$it" } }
 
-                    statements.size shouldBeEqualTo 1
+                    statements shouldHaveSize 1
 
                     val validated = validateAdditiveStatement(
                         statement = statements.single(),

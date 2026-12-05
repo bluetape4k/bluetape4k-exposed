@@ -5,6 +5,7 @@ import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldNotBeNull
+import io.bluetape4k.assertions.shouldNotBeSameInstanceAs
 import io.bluetape4k.io.serializer.BinarySerializationException
 import io.bluetape4k.io.serializer.BinarySerializers
 import org.junit.jupiter.api.Test
@@ -221,7 +222,7 @@ class SnapshotSerializationTest {
         val sourceResults = values[1] as MutableList<SnapshotCacheOperationResult>
 
         report.results shouldBeEqualTo sourceResults
-        (report.results === sourceResults).shouldBeFalse()
+        report.results shouldNotBeSameInstanceAs sourceResults
         sourceResults += SnapshotCacheOperationResult(
             operation = SnapshotCacheOperation.PUT,
             outcome = SnapshotCacheOutcome.SUCCESS,

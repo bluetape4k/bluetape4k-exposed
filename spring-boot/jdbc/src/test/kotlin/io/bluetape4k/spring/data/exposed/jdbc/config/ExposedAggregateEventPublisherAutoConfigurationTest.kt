@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.jdbc.config
 
+import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldBeTrue
@@ -106,8 +107,7 @@ class ExposedAggregateEventPublisherAutoConfigurationTest {
             ConditionalOnClass::class.java,
         ).shouldNotBeNull()
 
-        condition.value.map { it.qualifiedName }
-            .contains(ApplicationEventPublisher::class.java.name).shouldBeTrue()
+        condition.value.map { it.qualifiedName } shouldContain ApplicationEventPublisher::class.java.name
     }
 
     @Test

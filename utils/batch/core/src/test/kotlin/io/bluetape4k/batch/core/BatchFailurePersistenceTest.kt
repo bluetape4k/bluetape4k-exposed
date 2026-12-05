@@ -1,5 +1,6 @@
 package io.bluetape4k.batch.core
 
+import io.bluetape4k.assertions.shouldHaveSize
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
@@ -73,7 +74,7 @@ class BatchFailurePersistenceTest {
 
         failure.category shouldBeEqualTo BatchInfrastructureFailureException.REPOSITORY_FAILURE
         failure.cause.shouldBeNull()
-        failure.suppressed.size shouldBeEqualTo 0
+        failure.suppressed shouldHaveSize 0
         failure.correlationId.length shouldBeEqualTo 16
     }
 

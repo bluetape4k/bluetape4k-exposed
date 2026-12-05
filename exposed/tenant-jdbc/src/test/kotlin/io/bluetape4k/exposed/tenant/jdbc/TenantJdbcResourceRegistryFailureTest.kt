@@ -191,7 +191,7 @@ class TenantJdbcResourceRegistryFailureTest {
         observed.suppressed.toList() shouldBeEqualTo listOf(alreadySuppressed) + cleanupFailures.drop(1)
             .filterNot { it === alreadySuppressed }
 
-        fixture.disposeCalls.size shouldBeEqualTo tenentCount
+        fixture.disposeCalls shouldHaveSize tenentCount
         fixture.disposeCalls.values.all { it.get() == 1 }.shouldBeTrue()
     }
 

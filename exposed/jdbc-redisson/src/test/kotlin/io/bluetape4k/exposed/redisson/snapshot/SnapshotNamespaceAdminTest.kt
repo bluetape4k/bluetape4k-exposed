@@ -2,6 +2,7 @@
 
 package io.bluetape4k.exposed.redisson.snapshot
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBe
 import io.bluetape4k.assertions.shouldBeEmpty
@@ -188,11 +189,11 @@ class SnapshotNamespaceAdminTest {
         val claimed = RecordingAdmin().apply { scriptReturns(markerState(MARKER_ABSENT, mapExists = false)) }
         val matched = RecordingAdmin().apply { scriptReturns(markerState(MARKER_EXACT, mapExists = true)) }
 
-        verifyOrClaimSnapshotNamespace(claimed.client, NAMESPACE, FINGERPRINT, 2.seconds())
-            .shouldBeEqualTo(SnapshotNamespaceMarkerVerification.CLAIMED)
+        verifyOrClaimSnapshotNamespace(claimed.client, NAMESPACE, FINGERPRINT, 2.seconds()) shouldBeEqualTo
+            SnapshotNamespaceMarkerVerification.CLAIMED
 
-        verifyOrClaimSnapshotNamespace(matched.client, NAMESPACE, FINGERPRINT, 2.seconds())
-            .shouldBeEqualTo(SnapshotNamespaceMarkerVerification.MATCHED)
+        verifyOrClaimSnapshotNamespace(matched.client, NAMESPACE, FINGERPRINT, 2.seconds()) shouldBeEqualTo
+            SnapshotNamespaceMarkerVerification.MATCHED
 
         claimed.events shouldBeEqualTo listOf("script", "wait:script-1")
         matched.events shouldBeEqualTo listOf("script", "wait:script-1")
@@ -265,7 +266,7 @@ class SnapshotNamespaceAdminTest {
             }
 
             admin.events shouldBeEqualTo listOf("script", "wait:script-1")
-            admin.events.contains("map-access").shouldBeFalse()
+            admin.events shouldNotContain "map-access"
         }
     }
 
@@ -404,7 +405,7 @@ class SnapshotNamespaceAdminTest {
         val result = clearSnapshotNamespace(admin.client, codec, NAMESPACE, FINGERPRINT)
 
         result.outcome shouldBeEqualTo SnapshotNamespaceCleanupOutcome.COMPLETED
-        admin.events.contains("map-unlink").shouldBeFalse()
+        admin.events shouldNotContain "map-unlink"
         admin.events.indexOf("local-clear").let { localIndex ->
             (localIndex >= 0 && localIndex < admin.events.indexOfLast { it == "script" }).shouldBeTrue()
         }
@@ -451,7 +452,7 @@ class SnapshotNamespaceAdminTest {
             mapAbsent = true,
             markerPresent = true,
         )
-        admin.events.contains("map-unlink").shouldBeFalse()
+        admin.events shouldNotContain "map-unlink"
     }
 
     @Test
@@ -577,7 +578,7 @@ class SnapshotNamespaceAdminTest {
         }
 
         thrown shouldBe primary
-        thrown.suppressed.size shouldBeEqualTo 1
+        thrown.suppressed shouldHaveSize 1
         thrown.suppressed.single() shouldBe destroyFailure
         admin.destroyCount shouldBeEqualTo 1
         admin.cancelCalls.shouldBeFalse()
@@ -661,7 +662,7 @@ class SnapshotNamespaceAdminTest {
 
         clearSnapshotNamespace(admin.client, codec, NAMESPACE, FINGERPRINT, 2.seconds())
 
-        admin.waitNanos.size shouldBeEqualTo 6
+        admin.waitNanos shouldHaveSize 6
         admin.waitNanos.zipWithNext().all { (first, second) -> second <= first }.shouldBeTrue()
         admin.waitNanos.all { it > 0L }.shouldBeTrue()
     }

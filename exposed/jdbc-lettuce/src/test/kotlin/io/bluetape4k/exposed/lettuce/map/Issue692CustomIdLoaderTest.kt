@@ -72,7 +72,7 @@ class Issue692CustomIdLoaderTest: AbstractExposedTest() {
             ids.distinct() shouldBeEqualTo ids
 
             val selects = sqlStatements.filter { it.trimStart().startsWith("SELECT", ignoreCase = true) }
-            selects.size shouldBeEqualTo 3
+            selects shouldHaveSize 3
             selects.all { it.contains("LIMIT", ignoreCase = true) }.shouldBeTrue()
             selects.drop(1).all { it.contains("OFFSET", ignoreCase = true) }.shouldBeTrue()
             selects.none { it.contains(">") }.shouldBeTrue()

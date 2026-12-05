@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.jdbc.caffeine.snapshot
 
+import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeNull
@@ -118,8 +119,8 @@ class JdbcSnapshotTransactionTest {
             maxAttempts = 1
             val receiver = this
             stageSnapshot(cache, miss, "source") { source ->
-                (transactionManager.currentOrNull() === receiver) shouldBeEqualTo true
-                outerTransaction shouldBeEqualTo null
+                transactionManager.currentOrNull() shouldBeSameInstanceAs receiver
+                outerTransaction.shouldBeNull()
                 mappings.incrementAndGet()
                 CacheSnapshot(Payload(source))
             }
@@ -302,7 +303,7 @@ class JdbcSnapshotTransactionTest {
         } finally {
             executor.close()
         }
-        failures.size shouldBeEqualTo 0
+            failures.size shouldBeEqualTo 0
     }
 
     @Test
@@ -469,7 +470,7 @@ class JdbcSnapshotTransactionTest {
             val payloadReference = stageSnapshotBehindThrowingCallback(database, cache, callback)
 
             cache.lookup(1L).snapshot.shouldBeNull()
-            failures.size shouldBeEqualTo 0
+        failures.size shouldBeEqualTo 0
             await().atMost(Duration.ofSeconds(5)).until {
                 System.gc()
                 payloadReference.get() == null

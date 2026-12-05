@@ -1,5 +1,8 @@
 package io.bluetape4k.exposed.clickhouse
 
+import io.bluetape4k.assertions.shouldNotBeSameInstanceAs
+import io.bluetape4k.assertions.shouldBeNull
+import io.bluetape4k.assertions.shouldHaveSize
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -246,8 +249,8 @@ class ClickHouseQueryLifecycleTest: AbstractClickHouseTest() {
                     fixture.database,
                     query = {
                         val inner = connection.connection as java.sql.Connection
-                        (inner !== outer).shouldBeTrue()
-                        inner.getClientInfo("tenant-marker") shouldBeEqualTo null
+                        inner shouldNotBeSameInstanceAs outer
+                        inner.getClientInfo("tenant-marker").shouldBeNull()
                         Numbers.selectAll().limit(1)
                     },
                     mapper = { it[Numbers.number] }
@@ -270,7 +273,7 @@ class ClickHouseQueryLifecycleTest: AbstractClickHouseTest() {
 
                 val result = withSuspendTransaction(fixture.database) {
                     val inner = connection.connection as java.sql.Connection
-                    (inner === outer).shouldBeTrue()
+                    inner shouldBeSameInstanceAs outer
                     inner.getClientInfo("tenant-marker") shouldBeEqualTo "outer-only"
                     exec("SELECT 1") { resultSet ->
                         resultSet.next()
@@ -579,7 +582,7 @@ class ClickHouseQueryLifecycleTest: AbstractClickHouseTest() {
                 failure
             }
 
-            timeoutFailures.size shouldBeEqualTo 3
+            timeoutFailures shouldHaveSize 3
             directObserved.executed.get() shouldBeEqualTo 3
             directObserved.queryTimeouts.get() shouldBeEqualTo 3
             directObserved.connections.get() shouldBeEqualTo 0
@@ -612,7 +615,7 @@ class ClickHouseQueryLifecycleTest: AbstractClickHouseTest() {
                 ProbeOutcome(attempt, elapsedMillis, emitted, values, failure)
             }
 
-            outcomes.size shouldBeEqualTo 3
+            outcomes shouldHaveSize 3
             outcomes.all { it.elapsedMillis < 10_000L }.shouldBeTrue()
 
             LoggerFactory.getLogger("io.bluetape4k.exposed.clickhouse.ClickHouseV2Probe")
@@ -646,7 +649,7 @@ class ClickHouseQueryLifecycleTest: AbstractClickHouseTest() {
             ConnectOutcome(attempt + 1, elapsedMillis, failure)
         }
 
-        outcomes.size shouldBeEqualTo 3
+        outcomes shouldHaveSize 3
         outcomes.all { it.elapsedMillis < 5_000L }.shouldBeTrue()
         LoggerFactory.getLogger("io.bluetape4k.exposed.clickhouse.ClickHouseV2Probe").info {
             "V2 connect_timeout probe outcomes: ${outcomes.joinToString { it.summary() }}"
@@ -714,7 +717,7 @@ class ClickHouseQueryLifecycleTest: AbstractClickHouseTest() {
             }
         }
 
-        remoteOutcomes.size shouldBeEqualTo 3
+        remoteOutcomes shouldHaveSize 3
         remoteOutcomes.all { it in QueryObservationOutcome.entries }.shouldBeTrue()
     }
 

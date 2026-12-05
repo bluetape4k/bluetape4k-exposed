@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.tests
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
@@ -102,7 +103,7 @@ class R2dbcTestDbFixtureTest {
         withDb(first, configure = {}) {}
         withDb(second) {}
 
-        hooks.size shouldBeEqualTo 2
+        hooks shouldHaveSize 2
         calls.shouldBeEmpty()
 
         assertFailsWith<IllegalStateException> {

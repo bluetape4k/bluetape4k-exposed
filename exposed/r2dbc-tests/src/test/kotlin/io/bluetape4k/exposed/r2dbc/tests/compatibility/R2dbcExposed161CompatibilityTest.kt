@@ -1,7 +1,6 @@
 package io.bluetape4k.exposed.r2dbc.tests.compatibility
 
 import io.bluetape4k.assertions.shouldBeEqualTo
-import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldContain
 import io.bluetape4k.assertions.shouldNotContain
 import io.bluetape4k.exposed.r2dbc.tests.AbstractExposedR2dbcTest
@@ -96,7 +95,7 @@ class R2dbcExposed161CompatibilityTest: AbstractExposedR2dbcTest() {
             val grouped = rows.associate { row -> row[userName] to row[countExpr] }
             grouped shouldBeEqualTo mapOf("Admin" to 2L, "Pro" to 1L)
             rows.forEach { row ->
-                row[JsonTable.payload].keys.contains("user").shouldBeTrue()
+                row[JsonTable.payload].keys shouldContain "user"
             }
         }
     }

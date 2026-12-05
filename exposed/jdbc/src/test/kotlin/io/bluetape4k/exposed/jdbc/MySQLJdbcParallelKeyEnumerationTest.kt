@@ -95,7 +95,7 @@ class MySQLJdbcParallelKeyEnumerationTest: AbstractExposedTest() {
                 )
 
                 actual shouldBeEqualTo expected
-                (actual.size == actual.distinct().size).shouldBeTrue()
+                actual.size shouldBeEqualTo actual.distinct().size
                 executor.isShutdown.shouldBeFalse()
             } finally {
                 executor.close()
@@ -597,7 +597,7 @@ class MySQLJdbcParallelKeyEnumerationTest: AbstractExposedTest() {
         outcome: Result<List<Long>>,
     ) {
         val ids = outcome.getOrThrow()
-        (ids.size == ids.distinct().size).shouldBeTrue()
+        ids.size shouldBeEqualTo ids.distinct().size
         if (isolation == Connection.TRANSACTION_READ_COMMITTED) {
             ids shouldContain 9L
         } else {

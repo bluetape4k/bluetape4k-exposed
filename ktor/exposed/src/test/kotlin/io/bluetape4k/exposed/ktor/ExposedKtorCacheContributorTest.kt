@@ -3,7 +3,6 @@ package io.bluetape4k.exposed.ktor
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.should
 import io.bluetape4k.assertions.shouldBeEqualTo
-import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeInstanceOf
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldBeTrue
@@ -105,9 +104,9 @@ class ExposedKtorCacheContributorTest {
         val duplicate = assertFailsWith<IllegalArgumentException> {
             ExposedKtorCacheReadinessConfig(listOf(custom("same"), custom("same")))
         }
-        duplicate.message.orEmpty().contains("index=1").shouldBeTrue()
-        duplicate.message.orEmpty().contains("duplicateOf=0").shouldBeTrue()
-        duplicate.message.orEmpty().contains("same").shouldBeFalse()
+        duplicate.message.orEmpty() shouldContain "index=1"
+        duplicate.message.orEmpty() shouldContain "duplicateOf=0"
+        duplicate.message.orEmpty() shouldNotContain "same"
         duplicate.cause.shouldBeNull()
 
         ExposedKtorCacheReadinessConfig((0 until 16).map { custom("cache_$it") })

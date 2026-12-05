@@ -1,5 +1,6 @@
 package io.bluetape4k.batch.jdbc
 
+import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeInstanceOf
@@ -237,7 +238,7 @@ class ExposedJdbcBatchIntegrationTest: AbstractBatchJdbcTest() {
 
             report.shouldBeInstanceOf<BatchReport.Failure>()
             report.stepReports.single().status shouldBeEqualTo BatchStatus.FAILED
-            report.stepReports.single().checkpoint shouldBeEqualTo null
+            report.stepReports.single().checkpoint.shouldBeNull()
             report.stepReports.single().writeCount shouldBeEqualTo 1L
             firstWriter.items shouldBeEqualTo listOf("first")
 
@@ -247,7 +248,7 @@ class ExposedJdbcBatchIntegrationTest: AbstractBatchJdbcTest() {
             )
             val storedStep = delegate.findOrCreateStepExecution(execution, "checkpointStep")
             storedStep.status shouldBeEqualTo BatchStatus.RUNNING
-            storedStep.checkpoint shouldBeEqualTo null
+            storedStep.checkpoint.shouldBeNull()
             storedStep.writeCount shouldBeEqualTo 0L
         }
     }
@@ -275,7 +276,7 @@ class ExposedJdbcBatchIntegrationTest: AbstractBatchJdbcTest() {
 
             val diagnostic = failure.error as BatchInfrastructureFailureException
             diagnostic.category shouldBeEqualTo BatchInfrastructureFailureException.EXECUTION_ALREADY_CLAIMED
-            diagnostic.cause shouldBeEqualTo null
+            diagnostic.cause.shouldBeNull()
             writer.openCount.get() shouldBeEqualTo 1
             writer.writeCount.get() shouldBeEqualTo 3
         }

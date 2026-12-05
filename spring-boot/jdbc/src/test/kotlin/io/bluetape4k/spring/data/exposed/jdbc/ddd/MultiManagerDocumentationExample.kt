@@ -1,5 +1,6 @@
 package io.bluetape4k.spring.data.exposed.jdbc.ddd
 
+import io.bluetape4k.assertions.shouldHaveSize
 import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.exposed.core.ddd.AbstractAggregateRoot
@@ -186,7 +187,7 @@ class MultiManagerDocumentationExampleTest {
 
             count(context, "firstTransactionManager") shouldBeEqualTo 0L
             count(context, "secondTransactionManager") shouldBeEqualTo 0L
-            aggregate.domainEvents().size shouldBeEqualTo 1
+            aggregate.domainEvents() shouldHaveSize 1
         }
     }
 

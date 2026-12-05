@@ -42,7 +42,7 @@ class ExposedKtorCacheMetricsTest {
         val registry = SimpleMeterRegistry()
         val binding = registerExposedKtorCacheMetrics(registry, config("orders")).single()
 
-        registry.meters.size shouldBeEqualTo 8
+        registry.meters shouldHaveSize 8
         (registry.meters.count { it.id.name == CACHE_READINESS_METER_NAME }) shouldBeEqualTo 4
         CACHE_OUTCOMES.forEach { outcome ->
             val timer = registry.find(CACHE_READINESS_METER_NAME)
@@ -172,7 +172,7 @@ class ExposedKtorCacheMetricsTest {
 
         error.message shouldBeEqualTo "Cache metric installation rejected: reason=identity_collision."
         error.cause.shouldNotBeNull()
-        registry.meters.size shouldBeEqualTo 1
+        registry.meters shouldHaveSize 1
         registry.meters.single() shouldBeSameInstanceAs preexisting
         preexisting.value() shouldBeEqualTo 7.0
     }

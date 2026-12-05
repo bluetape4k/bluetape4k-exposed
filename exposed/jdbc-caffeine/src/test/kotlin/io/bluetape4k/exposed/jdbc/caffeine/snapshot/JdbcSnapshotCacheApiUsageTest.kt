@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.jdbc.caffeine.snapshot
 
+import io.bluetape4k.assertions.shouldBeEmpty
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldContain
@@ -81,7 +82,7 @@ class JdbcSnapshotCacheApiUsageTest {
         val transactionMethods = transactionClass.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
         val transactionSignatures = transactionMethods.joinToString("\n") { it.toGenericString() }
 
-        publicConstructors.isEmpty().shouldBeTrue()
+        publicConstructors.shouldBeEmpty()
         factoryClass.declaredMethods.count { it.name == "jdbcCaffeineSnapshotCache" } shouldBeEqualTo 2
         transactionMethods.count { it.name == "stageSnapshot" } shouldBeEqualTo 2
         transactionMethods.count { it.name == "stageInvalidation" } shouldBeEqualTo 1

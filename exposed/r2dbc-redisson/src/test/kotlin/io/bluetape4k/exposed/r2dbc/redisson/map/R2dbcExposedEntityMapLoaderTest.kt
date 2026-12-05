@@ -63,7 +63,7 @@ class R2dbcExposedEntityMapLoaderTest: AbstractR2dbcRedissonTest() {
                     event.formattedMessage.contains("모든 ID") &&
                             event.level.levelInt >= ch.qos.logback.classic.Level.ERROR.levelInt
                 }
-                errorEvents.size shouldBeEqualTo 2
+                errorEvents shouldHaveSize 2
                 errorEvents.any { it.formattedMessage.contains("errorType=") }.shouldBeTrue()
                 appender.rendered shouldNotContain secret
                 errorEvents.all { it.throwableProxy == null }.shouldBeTrue()
@@ -138,7 +138,7 @@ class R2dbcExposedEntityMapLoaderTest: AbstractR2dbcRedissonTest() {
                 val loadedIds = loader.loadAllKeys().toList().onEach { log.debug { "id=$it" } }
                 loadedIds to sqlStatements.filter { it.trimStart().startsWith("SELECT", ignoreCase = true) }
             }
-            selects.size shouldBeEqualTo 3
+            selects shouldHaveSize 3
             ids shouldHaveSize 5
             ids shouldBeEqualTo ids.sorted()
             selects.none { it.contains("offset", ignoreCase = true) }.shouldBeTrue()
@@ -178,7 +178,7 @@ class R2dbcExposedEntityMapLoaderTest: AbstractR2dbcRedissonTest() {
             }
 
             ids shouldHaveSize 101
-            selects.size shouldBeEqualTo 7
+            selects shouldHaveSize 7
             selects.all { it.contains("limit", ignoreCase = true) }.shouldBeTrue()
             selects.drop(1).all { it.contains(">") }.shouldBeTrue()
         }
@@ -216,7 +216,7 @@ class R2dbcExposedEntityMapLoaderTest: AbstractR2dbcRedissonTest() {
             }
 
             ids shouldHaveSize 4
-            selects.size shouldBeEqualTo 3
+            selects shouldHaveSize 3
             selects.drop(1).all { it.contains(">") }.shouldBeTrue()
         }
     }
