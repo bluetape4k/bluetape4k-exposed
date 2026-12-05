@@ -15,6 +15,7 @@ import io.bluetape4k.support.requirePositiveNumber
 import io.lettuce.core.RedisClient
 import io.lettuce.core.codec.RedisCodec
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.singleOrNull
 import kotlinx.coroutines.flow.toList
@@ -35,7 +36,11 @@ import java.io.Serializable
 /**
  * Exposed R2DBC + Lettuce Redis 캐시를 결합한 추상 레포지토리.
  *
- * `runBlocking` 없이 코루틴 네이티브 [ExposedR2dbcLettuceSuspendedLoadedMap]을 사용한다.
+ * 데이터 접근과 loaded-map 작업은 코루틴 네이티브
+ * [ExposedR2dbcLettuceSuspendedLoadedMap]을 사용한다. [close]는
+ * [AutoCloseable] 경계를 위한 blocking bridge이며, suspend near-cache 종료는
+ * [Dispatchers.IO]에서 수행한다. 코루틴 내부의 loaded-map 종료에는
+ * [ExposedR2dbcLettuceSuspendedLoadedMap.suspendClose]를 사용한다.
  *
  * 서브클래스는 4개 추상 멤버를 구현한다:
  * - [table]: Exposed [IdTable]
@@ -295,13 +300,27 @@ abstract class AbstractR2dbcLettuceRepository<ID: Any, E: Serializable>(
         cache.clear()
     }
 
-    override fun close() {
+    /**
+     * 캐시 리소스를 동기적으로 종료한다.
+     *
+     * [AutoCloseable] 계약 때문에 blocking 진입점으로 유지하며, suspend near-cache
+     * 종료가 호출자의 event-loop 또는 단일 dispatcher를 점유하지 않도록
+     * [Dispatchers.IO]에서 실행한다. 코루틴 내부의 loaded-map 종료는
+     * [ExposedR2dbcLettuceSuspendedLoadedMap.suspendClose]를 사용한다.
+     */
+    override fun close(): Unit {
         closeNearCacheSafely()
         closeCacheSafely()
     }
 
-    protected open fun closeNearCacheBlocking() {
-        nearCache?.let { runBlocking { it.close() } }
+    /**
+     * suspend near-cache 종료를 [Dispatchers.IO] blocking bridge에서 실행한다.
+     *
+     * 이 메서드는 독립된 near-cache resource의 종료 경계를 테스트와 subclass가
+     * 관찰할 수 있도록 protected hook으로 유지한다.
+     */
+    protected open fun closeNearCacheBlocking(): Unit {
+        nearCache?.let { runBlocking(Dispatchers.IO) { it.close() } }
     }
 
     protected open fun closeCacheResource() {

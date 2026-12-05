@@ -131,6 +131,17 @@ val config = LettuceCacheConfig(
 
 When NearCache is enabled, the lookup order is: **Caffeine (local) → Redis → DB**
 
+## Lifecycle and Shutdown
+
+`ExposedR2dbcLettuceSuspendedLoadedMap.suspendClose()` is the coroutine-native
+shutdown path for the loaded map. It drains the write-behind worker within the
+configured shutdown timeout before closing owned Redis resources.
+
+The `Closeable.close()` methods are explicit blocking bridges for synchronous
+shutdown boundaries. The R2DBC Lettuce repository moves suspend NearCache
+cleanup to `Dispatchers.IO`; do not call a blocking `close()` from an event-loop
+callback when the suspend lifecycle API is available.
+
 ## Pattern Invalidation and NearCache
 
 `suspend invalidateByPattern(patterns, count)` treats `patterns` as a pattern below the repository's
@@ -144,7 +155,7 @@ When NearCache is enabled, the lookup order is: **Caffeine (local) → Redis →
 | DB driver              | JDBC (blocking)                                    | R2DBC (non-blocking)                         |
 | Transaction            | `transaction {}` / `suspendedTransactionAsync(IO)` | `suspendTransaction {}`                      |
 | `toEntity`             | Regular function (`fun`)                           | Suspend function (`suspend fun`)             |
-| Uses `runBlocking`     | No (`ExposedLettuceSuspendedLoadedMap`)            | No (`ExposedR2dbcLettuceSuspendedLoadedMap`) |
+| Uses `runBlocking`     | No (`ExposedLettuceSuspendedLoadedMap`)            | Only at explicit `close()` shutdown bridges on `Dispatchers.IO` |
 | Synchronous repository | `JdbcLettuceRepository` provided                   | Not provided (suspend only)                  |
 
 ## Key Files / Classes
