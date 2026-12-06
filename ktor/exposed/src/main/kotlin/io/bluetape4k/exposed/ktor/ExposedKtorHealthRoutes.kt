@@ -24,7 +24,7 @@ import kotlin.time.TimeSource
     message = "bluetape4k-exposed-ktor-core의 route와 필요한 backend adapter를 사용하세요.",
     level = DeprecationLevel.WARNING,
 )
-        /** Exposed 전용 liveness와 readiness route를 추가합니다. */
+/** Exposed 전용 liveness와 readiness route를 추가하고 [Unit]을 반환합니다. */
 fun Route.bluetape4kExposedHealthRoutes(
     jdbcDatabase: Database?,
     jdbcBlockingDispatcher: CoroutineDispatcher?,
@@ -34,7 +34,7 @@ fun Route.bluetape4kExposedHealthRoutes(
     readinessProbeTimeout: Duration = Bluetape4kExposedKtorConfig.DEFAULT_READINESS_PROBE_TIMEOUT,
     jdbcQueryTimeout: Duration = Bluetape4kExposedKtorConfig.DEFAULT_JDBC_QUERY_TIMEOUT,
     meterRegistry: MeterRegistry? = null,
-) {
+): Unit {
     installExposedHealthRoutes(
         jdbcDatabase = jdbcDatabase,
         jdbcBlockingDispatcher = jdbcBlockingDispatcher,
@@ -65,13 +65,15 @@ fun Route.bluetape4kExposedHealthRoutes(
          * 다시 던져 readiness 처리를 종료합니다. response는 검증된 component 이름과 유한 `UP`, `DOWN`, `timeout` 값만 노출하며
          * supplier exception message, cause, cache key, SQL, URL, namespace, credential, measurement는 반환하거나 기록하지 않습니다.
          *
-         * Contract: probes and resources are caller-owned, including authentication and request concurrency.
-         * This helper creates or closes no resources. Responses never expose cache keys, SQL, URLs, or credentials.
-         * Timeout contract: `readinessProbeTimeout` is the coroutine wall-clock budget. JDBC readiness always applies
-         * `jdbcQueryTimeout`, truncating sub-second durations to whole seconds with a minimum of one, so it overrides
-         * `DatabaseConfig.defaultQueryTimeout`. R2DBC readiness inherits `R2dbcDatabaseConfig.defaultQueryTimeout` and
-         * has no separate Ktor query timeout. Unsupported drivers may ignore the statement timeout; cooperative
-         * operations still observe the coroutine budget.
+         * 계약상 probe와 resource, authentication, request concurrency는 호출자가 소유합니다 (caller-owned).
+         * 이 helper는 resource를 생성하거나 닫지 않습니다 (creates or closes no resources).
+         * response에 cache keys, SQL, URLs, credentials를 노출하지 않습니다. Timeout contract에서
+         * `readinessProbeTimeout`은 coroutine wall-clock budget입니다. JDBC readiness는 항상 `jdbcQueryTimeout`을
+         * 적용하고 sub-second duration을 최소 1초의 whole second로 변환하므로 `DatabaseConfig.defaultQueryTimeout`보다
+         * 우선합니다. R2DBC readiness는 `R2dbcDatabaseConfig.defaultQueryTimeout`을 상속하며 별도 Ktor query timeout이
+         * 없습니다 (no separate Ktor query timeout). 지원하지 않는 driver는 statement timeout을 무시할 수
+         * 있지만 cooperative operation은 coroutine budget을
+         * 계속 관찰합니다. 등록 함수는 [Unit]을 반환합니다.
          */
 fun Route.bluetape4kExposedHealthRoutes(
     jdbcDatabase: Database?,
@@ -83,7 +85,7 @@ fun Route.bluetape4kExposedHealthRoutes(
     jdbcQueryTimeout: Duration = Bluetape4kExposedKtorConfig.DEFAULT_JDBC_QUERY_TIMEOUT,
     meterRegistry: MeterRegistry? = null,
     cacheReadiness: ExposedKtorCacheReadinessConfig,
-) {
+): Unit {
     installExposedHealthRoutes(
         jdbcDatabase = jdbcDatabase,
         jdbcBlockingDispatcher = jdbcBlockingDispatcher,

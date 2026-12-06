@@ -60,10 +60,10 @@ private val ERROR_CATALOG = mapOf(
     ),
 )
 
-/** [error]의 고정 catalog를 응답하며 request path를 포함하지 않습니다. */
+/** [error]의 고정 catalog를 응답하고 [Unit]을 반환하며 request path를 포함하지 않습니다. */
 suspend fun ApplicationCall.respondExposedKtorCoreError(
     error: ExposedKtorCoreErrorCode,
-) {
+): Unit {
     val entry = requireNotNull(ERROR_CATALOG[error]) { "Unsupported core error code: $error" }
     respond(
         status = entry.status,
@@ -75,8 +75,8 @@ suspend fun ApplicationCall.respondExposedKtorCoreError(
     )
 }
 
-/** core가 소유한 cancellation과 고정 오류 mapping만 설치합니다. */
-fun StatusPagesConfig.bluetape4kExposedCoreErrors() {
+/** core가 소유한 cancellation과 고정 오류 mapping만 설치하고 [Unit]을 반환합니다. */
+fun StatusPagesConfig.bluetape4kExposedCoreErrors(): Unit {
     exception<CancellationException> { _, cause -> throw cause }
     exception<ExposedKtorTransactionException> { call, _ ->
         call.respondExposedKtorCoreError(ExposedKtorCoreErrorCode.TRANSACTION)
