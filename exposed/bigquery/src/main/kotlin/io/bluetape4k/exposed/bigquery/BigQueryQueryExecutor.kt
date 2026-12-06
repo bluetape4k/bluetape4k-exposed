@@ -1,5 +1,6 @@
 package io.bluetape4k.exposed.bigquery
 
+import com.google.api.services.bigquery.model.QueryResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Column
@@ -45,11 +46,27 @@ class BigQueryQueryExecutor(
     /** 전체 result set을 메모리에 올리지 않고 page 단위로 row를 방출하는 [Flow]를 반환합니다. */
     fun toFlow(): Flow<BigQueryResultRow> = context.collectRowsFlow(sql(), options)
 
-    /** 생성된 SQL을 BigQuery dry run으로 검증합니다. */
-    fun dryRun() = context.validateRawQuery(sql(), options)
+    /**
+     * 생성된 SQL을 BigQuery dry run으로 검증합니다.
+     *
+     * 호출한 SQL과 [options]를 사용하지만 요청의 `dryRun` 플래그는 항상 `true`로
+     * 강제됩니다. 서버가 반환한 [com.google.api.services.bigquery.model.QueryResponse]를
+     * 그대로 돌려주며, 오류 응답은 [BigQueryQueryException]으로 전파합니다.
+     *
+     * @return BigQuery dry-run 응답
+     */
+    fun dryRun(): QueryResponse = context.validateRawQuery(sql(), options)
 
-    /** 생성된 SQL을 BigQuery dry run으로 비동기 검증합니다. */
-    suspend fun dryRunSuspending() = withContext(context.dispatcher) { dryRun() }
+    /**
+     * [BigQueryContext.dispatcher]에서 생성된 SQL을 BigQuery dry run으로 검증합니다.
+     *
+     * 동기 [dryRun]과 동일한 SQL·옵션·예외 계약을 사용하고, blocking REST 호출은
+     * context dispatcher 경계 안에서 실행합니다. 호출자 취소는 그대로 전파됩니다.
+     *
+     * @return BigQuery dry-run 응답
+     */
+    suspend fun dryRunSuspending(): QueryResponse =
+        withContext(context.dispatcher) { dryRun() }
 
     /** result row가 정확히 하나일 때 그 row를 반환하고, 0개이거나 2개 이상이면 예외를 던집니다. */
     fun single(): BigQueryResultRow = toList().single()
