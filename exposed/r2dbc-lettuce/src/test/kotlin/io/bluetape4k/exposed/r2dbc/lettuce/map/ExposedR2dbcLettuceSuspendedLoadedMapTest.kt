@@ -1,7 +1,9 @@
 package io.bluetape4k.exposed.r2dbc.lettuce.map
 
+import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeGreaterThan
+import io.bluetape4k.assertions.shouldBeFalse
 import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldHaveSize
@@ -116,6 +118,18 @@ class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
     }
 
     @Test
+    fun `invalidateByPattern rejects a non-positive scan count`() = runSuspendIO {
+        val map = newMap(prefix = randomName())
+        try {
+            assertFailsWith<IllegalArgumentException> {
+                map.invalidateByPattern(patterns = "*", count = 0)
+            }
+        } finally {
+            map.suspendClose()
+        }
+    }
+
+    @Test
     fun `write-through set and evict keep writer and redis state aligned`() = runSuspendIO {
         val prefix = randomName()
         val written = ConcurrentHashMap<String, String>()
@@ -145,6 +159,33 @@ class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
 
             map.evictAll(listOf("b"))
             map.get("b").shouldBeNull()
+        } finally {
+            map.suspendClose()
+        }
+    }
+
+    @Test
+    fun `batch APIs preserve empty input and separate writer from cache warming`() = runSuspendIO {
+        val written = ConcurrentHashMap<String, String>()
+        val map = newMap(
+            prefix = randomName(),
+            writer = collectingWriter(written),
+            writeMode = WriteMode.WRITE_THROUGH,
+        )
+
+        try {
+            map.putAll(emptyMap(), batchSize = 2)
+            map.warmAll(emptyMap(), batchSize = 2)
+            map.evictAll(emptyList())
+            map.getAll(emptySet()) shouldBeEqualTo emptyMap()
+            written shouldBeEqualTo emptyMap()
+
+            map.putAll(mapOf("a" to "alpha", "b" to "bravo"), batchSize = 1)
+            written shouldBeEqualTo mapOf("a" to "alpha", "b" to "bravo")
+
+            map.warmAll(mapOf("c" to "charlie"), batchSize = 1)
+            map.get("c") shouldBeEqualTo "charlie"
+            written.containsKey("c").shouldBeFalse()
         } finally {
             map.suspendClose()
         }
@@ -249,6 +290,36 @@ class ExposedR2dbcLettuceSuspendedLoadedMapTest: AbstractR2dbcLettuceTest() {
 
         map.set("a", "alpha")
         map.suspendClose()
+    }
+
+    @Test
+    fun `suspendClose rethrows caller cancellation while cleanup remains owned`() = runSuspendIO {
+        val writeStarted = CompletableDeferred<Unit>()
+        val releaseWrite = CompletableDeferred<Unit>()
+        val map = newMap(
+            prefix = randomName(),
+            writer = object: SuspendedMapWriter<String, String> {
+                override suspend fun write(map: Map<String, String>) {
+                    writeStarted.complete(Unit)
+                    releaseWrite.await()
+                }
+
+                override suspend fun delete(keys: Collection<String>) = Unit
+            },
+            writeMode = WriteMode.WRITE_BEHIND,
+        )
+
+        try {
+            map.set("a", "alpha")
+            writeStarted.await()
+
+            val closeJob = launch { map.suspendClose() }
+            closeJob.cancelAndJoin()
+            closeJob.isCancelled.shouldBeTrue()
+        } finally {
+            releaseWrite.complete(Unit)
+            map.suspendClose()
+        }
     }
 
     @Test
