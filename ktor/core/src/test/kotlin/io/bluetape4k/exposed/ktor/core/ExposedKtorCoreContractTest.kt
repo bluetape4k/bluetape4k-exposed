@@ -61,6 +61,27 @@ class ExposedKtorCoreContractTest {
     }
 
     @Test
+    fun `health route extension registers health and readiness handlers`() = testApplication {
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                bluetape4kExposedHealthRoutes(
+                    probes = listOf(cooperativeProbe("orders")),
+                    readinessProbeTimeout = 1.seconds,
+                )
+            }
+        }
+
+        val health = client.get("/healthz/exposed")
+        health.status shouldBeEqualTo HttpStatusCode.OK
+        health.bodyAsText() shouldContain "UP"
+
+        val readiness = client.get("/readyz/exposed")
+        readiness.status shouldBeEqualTo HttpStatusCode.OK
+        readiness.bodyAsText() shouldContain "orders"
+    }
+
+    @Test
     fun `registration requires cooperative probes and immutable safe components`() {
         val nonCooperative = object: ExposedKtorReadinessProbe {
             override val component: String = "orders"

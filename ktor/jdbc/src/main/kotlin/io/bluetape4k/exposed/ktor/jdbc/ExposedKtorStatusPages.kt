@@ -9,8 +9,8 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import java.sql.SQLException
 
-/** 호출자 소유 StatusPages block에 JDBC 전용 오류 mapping을 설치합니다. */
-fun StatusPagesConfig.bluetape4kExposedJdbcErrors() {
+/** 호출자 소유 StatusPages block에 JDBC 전용 오류 mapping을 설치하고 [Unit]을 반환합니다. */
+fun StatusPagesConfig.bluetape4kExposedJdbcErrors(): Unit {
     exception<CancellationException> { _, cause -> throw cause }
     exception<ExposedKtorReadinessTimeoutException> { call, _ ->
         call.respondExposedKtorCoreError(ExposedKtorCoreErrorCode.READINESS_TIMEOUT)

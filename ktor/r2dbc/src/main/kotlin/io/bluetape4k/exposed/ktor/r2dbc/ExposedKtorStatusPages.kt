@@ -8,8 +8,8 @@ import io.ktor.server.plugins.statuspages.StatusPagesConfig
 import io.r2dbc.spi.R2dbcException
 import kotlinx.coroutines.CancellationException
 
-/** 호출자 소유 StatusPages block에 R2DBC 전용 오류 mapping을 설치합니다. */
-fun StatusPagesConfig.bluetape4kExposedR2dbcErrors() {
+/** 호출자 소유 StatusPages block에 R2DBC 전용 오류 mapping을 설치하고 [Unit]을 반환합니다. */
+fun StatusPagesConfig.bluetape4kExposedR2dbcErrors(): Unit {
     exception<CancellationException> { _, cause -> throw cause }
     exception<ExposedKtorReadinessTimeoutException> { call, _ ->
         call.respondExposedKtorCoreError(ExposedKtorCoreErrorCode.READINESS_TIMEOUT)

@@ -20,7 +20,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * 전달된 probe는 설치 시 상태를 고정합니다. readiness는 등록 순서와 하나의 공유
  * monotonic deadline을 사용하며 동시에 하나의 probe만 실행합니다. dispatcher,
- * worker, scope, resource를 생성하지 않습니다.
+ * worker, scope, resource를 생성하지 않으며 등록 함수는 [Unit]을 반환합니다.
  */
 fun Route.bluetape4kExposedHealthRoutes(
     probes: List<ExposedKtorReadinessProbe>,
@@ -28,7 +28,7 @@ fun Route.bluetape4kExposedHealthRoutes(
     readinessPath: String = DEFAULT_READINESS_PATH,
     readinessProbeTimeout: Duration = DEFAULT_READINESS_PROBE_TIMEOUT,
     meterRegistry: MeterRegistry? = null,
-) {
+): Unit {
     val registered = validateReadinessProbes(probes)
     val normalizedHealthPath = healthPath.requireLiteralExposedKtorPath("healthPath")
     val normalizedReadinessPath = readinessPath.requireLiteralExposedKtorPath("readinessPath")
