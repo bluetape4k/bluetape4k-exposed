@@ -5,6 +5,8 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcTransaction
 import org.springframework.dao.InvalidDataAccessApiUsageException
 import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /** 하나의 outer R2DBC transaction에서 동시 terminal/Flow 수집을 차단하는 lease입니다. */
 internal class R2dbcTransactionLease {
@@ -37,12 +39,12 @@ internal object R2dbcTransactionLeaseRegistry {
     )
 
     private val entries = mutableListOf<Entry>()
+    private val lock = ReentrantLock()
 
-    @Synchronized
-    fun leaseFor(transaction: R2dbcTransaction): R2dbcTransactionLease {
+    fun leaseFor(transaction: R2dbcTransaction): R2dbcTransactionLease = lock.withLock {
         entries.removeAll { it.transaction.get() == null }
-        entries.firstOrNull { it.transaction.get() === transaction }?.let { return it.lease }
-        return R2dbcTransactionLease().also { lease ->
+        entries.firstOrNull { it.transaction.get() === transaction }?.let { return@withLock it.lease }
+        R2dbcTransactionLease().also { lease ->
             entries += Entry(WeakReference(transaction), lease)
         }
     }
