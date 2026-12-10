@@ -172,6 +172,19 @@ with(context) {
 `validateRawQuery` and `validateQuery` force `dryRun=true`, so BigQuery validates SQL, permissions, and estimated cost without executing a billable query. The same options can be passed to `runRawQuery`, `runQuery`, or `withBigQuery(...)`
 when the query should actually execute.
 
+For an Exposed query, the executor exposes equivalent synchronous and suspend
+dry-run entrypoints. Both return the BigQuery `QueryResponse`; the suspend
+variant runs the blocking REST call on `BigQueryContext.dispatcher`.
+
+```kotlin
+val executor = with(context) {
+    Events.selectAll().where { Events.region eq "kr" }.withBigQuery()
+}
+
+val syncResponse = executor.dryRun()
+val suspendResponse = executor.dryRunSuspending()
+```
+
 ## Type Mapping
 
 BigQuery REST API response → Kotlin type conversion:

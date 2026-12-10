@@ -170,6 +170,19 @@ with(context) {
 `validateRawQuery`와 `validateQuery`는 `dryRun=true`를 강제하므로, billable query를 실행하지 않고 SQL, 권한, 예상 비용을 BigQuery 서버에서 검증합니다. 동일한 option은 실제 실행 경로인 `runRawQuery`, `runQuery`,
 `withBigQuery(...)`에도 전달할 수 있습니다.
 
+Exposed Query는 동기·suspend dry-run 진입점을 동일하게 제공합니다. 두 함수는
+BigQuery `QueryResponse`를 반환하며, suspend 변형은 blocking REST 호출을
+`BigQueryContext.dispatcher`에서 실행합니다.
+
+```kotlin
+val executor = with(context) {
+    Events.selectAll().where { Events.region eq "kr" }.withBigQuery()
+}
+
+val syncResponse = executor.dryRun()
+val suspendResponse = executor.dryRunSuspending()
+```
+
 ## 타입 변환
 
 BigQuery REST API 응답 → Kotlin 타입 변환:
