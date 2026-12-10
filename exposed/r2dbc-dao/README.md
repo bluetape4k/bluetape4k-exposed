@@ -168,3 +168,28 @@ repository ABI. The parent delivery scope and acceptance chain are tracked in [#
 ## Experimental API and lifecycle limits
 
 JetBrains marks the R2DBC DAO API experimental. It can change incompatibly in a patch release, so recompile and rerun consumer tests when upgrading Exposed. `ExposedR2dbcDaoSupport` is the production wrapper API: it accepts `transactionIsolation` (`null` uses Exposed's default) and `readOnly` (explicit values override; when omitted, it inherits `database.transactionManager.defaultReadOnly`), then delegates both settings and the suspend statement to Exposed. The application owns the connection factory or pool, `R2dbcDatabase`, driver configuration, and resource shutdown. Cancellation and rollback behavior must be verified with the selected driver and database.
+
+## Advanced Entity API
+
+The repository also exposes the narrow advanced surface already supplied by
+Exposed 1.6.1. These methods never open or commit a transaction:
+
+| API | Contract |
+| --- | --- |
+| `findByIds(ids)` / `forIds(ids)` | Return a transaction-bound `Flow`; an empty input is a safely collectable empty `Flow`, while missing and duplicate IDs follow Exposed `forIds` semantics. |
+| `findByIdAndUpdate(id) { ... }` | Lock one row for update and run the non-suspending callback, or return `null`. |
+| `findSingleByAndUpdate(op) { ... }` | Run the callback only when exactly one row matches; zero or multiple rows return `null`. |
+| `reload(entity, flush)` | Remove the entity from the current cache and reload it; `flush = true` writes pending changes first. |
+
+Collect every returned `Flow` before the surrounding `withTransaction` block
+finishes. The callback forms are deliberately non-suspending and the caller
+still owns commit, rollback, cancellation, and connection-pool lifecycle.
+
+```kotlin
+suspend fun renameUser(database: R2dbcDatabase, id: Long): String? =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        UserRepository.findByIdAndUpdate(id) { name = "Ada Lovelace" }
+            ?.let { UserRepository.reload(it, flush = true) }
+            ?.name
+    }
+```
