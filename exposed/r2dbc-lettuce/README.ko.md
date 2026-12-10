@@ -146,6 +146,25 @@ R2DBC Lettuce repository는 suspend NearCache 종료를 `Dispatchers.IO`로 이�
 
 `suspend invalidateByPattern(patterns, count)`의 `patterns`는 레포지토리의 `keyPrefix` 아래에서 매칭할 패턴입니다. `count`는 Redis에 접근하기 전에 0보다 큰지 검증합니다. 먼저 loaded-map의 backing 키를 삭제하고, 삭제가 성공하면 NearCache가 활성화된 경우 해당 `nearCacheName` namespace (로컬 front와 Redis back)를 비웁니다. 반환값은 backing에서 삭제된 키 수입니다. backing 캐시의 실패나 코루틴 취소는 호출자에게 전파되며, backing 삭제가 실패하면 NearCache를 비우지 않습니다. NearCache는 요청한 패턴만이 아니라 해당 레포지토리 namespace 전체를 비울 수 있지만, 다른 레포지토리의 namespace는 보존됩니다.
 
+## Suspend Loaded Map 공개 API 계약
+
+`ExposedR2dbcLettuceSuspendedLoadedMap`은 하나의 loaded-map namespace를 위한
+코루틴 네이티브 연산을 제공합니다.
+
+- `get`과 `getAll`은 Redis를 먼저 조회하고, miss이면 선택적 loader를 사용합니다.
+- `set`과 `putAll`은 `WriteMode`를 따르며, `warmAll`은 Redis만 채우고 DB
+  writer나 write-behind queue를 호출하지 않습니다.
+- `evict`, `evictAll`, `clear`, `invalidateByPattern`은 Redis만 변경합니다.
+  빈 batch 입력은 외부 I/O 없이 반환하며, 패턴 무효화의 `count`는 양수여야 합니다.
+- `suspendClose`는 이미 수락된 write-behind 항목을 설정된 종료 timeout까지
+  drain한 뒤 map이 소유한 resource를 닫습니다. 호출자 취소는 재전파하지만
+  resource 정리는 `NonCancellable` 영역에서 보호합니다.
+- `close()`는 동기 호출자를 위한 `Closeable` bridge입니다. 코루틴 코드에서는
+  blocking 경계를 만들지 않도록 `suspendClose()`를 호출하세요.
+
+값을 반환하지 않는 모든 공개 suspend API는 `Unit` 반환 타입을 명시하며,
+취소와 writer 실패는 호출자에게 전파됩니다.
+
 ## JDBC 버전과의 차이점
 
 | 항목               | exposed-jdbc-lettuce                               | exposed-r2dbc-lettuce                          |

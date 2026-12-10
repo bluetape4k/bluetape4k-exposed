@@ -38,6 +38,29 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.Closeable
 import kotlin.time.toKotlinDuration
 
+/**
+ * Exposed R2DBC 엔티티를 위한 coroutine-native Redis loaded map.
+ *
+ * 읽기 작업은 Redis를 먼저 조회하고 [loader]가 있으면 cache miss를 DB에서 보충합니다.
+ * [config]가 [WriteMode.WRITE_THROUGH]이면 [writer]를 먼저 호출하고,
+ * [WriteMode.WRITE_BEHIND]이면 승인된 항목을 내부 worker가 비동기적으로 기록합니다.
+ * [warmAll]은 DB writer를 호출하지 않고 Redis만 채우며, 모든 공개 suspend API는
+ * 취소를 삼키지 않고 호출자에게 재전파합니다.
+ *
+ * [suspendClose]는 write-behind queue를 설정된 timeout까지 drain한 뒤 소유한 Redis
+ * connection과 worker를 정리하는 coroutine-native 종료 경계입니다. 동기 호출자는
+ * [close]를 사용해야 하며, event-loop에서는 blocking 경계를 직접 호출하지 마세요.
+ *
+ * @param K cache key 타입
+ * @param V cache value 타입
+ * @param client 소유 connection을 생성할 Lettuce [RedisClient]
+ * @param loader cache miss 시 값을 로드하는 선택적 DB loader
+ * @param writer write-through/write-behind 모드에서 DB를 갱신하는 선택적 writer
+ * @param config cache key prefix, TTL, write mode와 write-behind timeout 설정
+ * @param keySerializer K를 Redis key 문자열로 변환하는 함수
+ * @param scope write-behind worker의 lifecycle parent scope
+ * @param valueCodec Redis value codec; map이 connection을 소유하고 종료한다
+ */
 class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
     private val client: RedisClient,
     private val loader: SuspendedMapLoader<K, V>? = null,
@@ -80,6 +103,15 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
 
     private fun redisKey(key: K): String = "${config.keyPrefix}:${keySerializer(key)}"
 
+    /**
+     * Redis에서 값을 조회하고 miss이면 [loader]로 보충한다.
+     *
+     * loader가 반환한 값은 Redis에 TTL과 함께 적재합니다. Redis 오류는 loader
+     * fallback을 위해 기록 후 계속하지만, coroutine 취소는 항상 재전파합니다.
+     *
+     * @param key 조회할 cache key
+     * @return cache 또는 loader에서 찾은 값; 없으면 `null`
+     */
     suspend fun get(key: K): V? {
         val redisKey = redisKey(key)
         val cached = try {
@@ -103,7 +135,17 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         return value
     }
 
-    suspend fun set(key: K, value: V) {
+    /**
+     * 값을 Redis에 저장하고 [config]의 write mode에 따라 DB에도 반영한다.
+     *
+     * `NONE`은 Redis만 갱신하고, `WRITE_THROUGH`는 [writer]를 즉시 호출하며,
+     * `WRITE_BEHIND`는 내부 queue에 넣은 뒤 Redis를 갱신합니다. write-behind
+     * queue가 가득 차면 예외를 던집니다.
+     *
+     * @param key 저장할 cache key
+     * @param value 저장할 값
+     */
+    suspend fun set(key: K, value: V): Unit {
         when (config.writeMode) {
             WriteMode.NONE          -> asyncCommands.set(redisKey(key), value, SetArgs().ex(ttlSeconds)).await()
             WriteMode.WRITE_THROUGH -> {
@@ -121,8 +163,16 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         }
     }
 
-    /** 여러 엔트리를 [batchSize] 단위로 writer와 Redis pipeline에 저장한다. */
-    suspend fun putAll(entries: Map<K, V>, batchSize: Int) {
+    /**
+     * 여러 엔트리를 [batchSize] 단위로 DB writer와 Redis pipeline에 저장한다.
+     *
+     * 빈 입력은 외부 I/O 없이 반환합니다. `WRITE_THROUGH`에서는 chunk마다
+     * [writer]를 호출하고, `WRITE_BEHIND`에서는 각 항목을 queue에 넣습니다.
+     *
+     * @param entries 저장할 key/value 항목
+     * @param batchSize 한 번에 처리할 chunk 크기; 0 이하는 허용하지 않음
+     */
+    suspend fun putAll(entries: Map<K, V>, batchSize: Int): Unit {
         batchSize.requirePositiveNumber("batchSize")
         if (entries.isEmpty()) return
 
@@ -137,8 +187,16 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         }
     }
 
-    /** DB writer를 호출하지 않고 여러 엔트리를 [batchSize] 단위 Redis pipeline으로 적재한다. */
-    suspend fun warmAll(entries: Map<K, V>, batchSize: Int) {
+    /**
+     * DB writer를 호출하지 않고 여러 엔트리를 [batchSize] 단위 Redis pipeline으로 적재한다.
+     *
+     * 빈 입력은 외부 I/O 없이 반환하며, 이 메서드는 DB 또는 write-behind queue를
+     * 변경하지 않습니다.
+     *
+     * @param entries Redis에 적재할 key/value 항목
+     * @param batchSize 한 번에 처리할 pipeline chunk 크기; 0 이하는 허용하지 않음
+     */
+    suspend fun warmAll(entries: Map<K, V>, batchSize: Int): Unit {
         batchSize.requirePositiveNumber("batchSize")
         if (entries.isEmpty()) return
         for (chunkEntries in entries.entries.chunked(batchSize)) {
@@ -174,6 +232,15 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         }
     }
 
+    /**
+     * 여러 key를 한 번에 조회하고 miss는 [loader]로 보충한다.
+     *
+     * 반환 map에는 실제로 찾은 항목만 포함합니다. 빈 입력은 빈 map을 반환하며,
+     * loader로 보충한 값은 Redis에 적재합니다.
+     *
+     * @param keys 조회할 cache key 집합
+     * @return 조회된 key/value 항목
+     */
     suspend fun getAll(keys: Set<K>): Map<K, V> {
         if (keys.isEmpty()) return emptyMap()
         val keyList = keys.toList()
@@ -219,16 +286,38 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         return result
     }
 
-    suspend fun evict(key: K) {
+    /**
+     * Redis cache에서 하나의 key만 제거한다. DB writer에는 영향을 주지 않는다.
+     *
+     * @param key 제거할 cache key
+     */
+    suspend fun evict(key: K): Unit {
         asyncCommands.del(redisKey(key)).await()
     }
 
-    suspend fun evictAll(keys: Collection<K>) {
+    /**
+     * Redis cache에서 여러 key를 제거한다. 빈 입력은 외부 I/O 없이 반환한다.
+     *
+     * @param keys 제거할 cache key collection
+     */
+    suspend fun evictAll(keys: Collection<K>): Unit {
         if (keys.isEmpty()) return
         asyncCommands.unlink(*keys.map { redisKey(it) }.toTypedArray()).await()
     }
 
+    /**
+     * Redis SCAN으로 namespace 아래의 패턴 key를 찾아 비동기 삭제한다.
+     *
+     * `patterns`는 [LettuceCacheConfig.keyPrefix] 뒤에 붙는 Redis pattern이고,
+     * `count`는 SCAN hint이므로 양수여야 합니다. 이 메서드는 요청한 패턴의
+     * 실제 삭제 수를 반환하며, coroutine 취소는 재전파합니다.
+     *
+     * @param patterns key prefix 아래에서 매칭할 Redis pattern
+     * @param count 한 번의 SCAN에서 요청할 key 수; 0 이하는 허용하지 않음
+     * @return 삭제된 backing key 수
+     */
     suspend fun invalidateByPattern(patterns: String, count: Long = 100L): Long {
+        count.requirePositiveNumber("count")
         val keyPattern = "${config.keyPrefix}:$patterns"
         val scanArgs = ScanArgs.Builder.matches(keyPattern).limit(count)
         var cursor: ScanCursor = ScanCursor.INITIAL
@@ -243,7 +332,12 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         return deleted
     }
 
-    suspend fun clear() {
+    /**
+     * 이 map의 key prefix namespace에 속한 Redis key를 모두 삭제한다.
+     *
+     * 다른 prefix의 key와 DB writer는 변경하지 않습니다.
+     */
+    suspend fun clear(): Unit {
         val pattern = "${config.keyPrefix}:*"
         val scanArgs = ScanArgs.Builder.matches(pattern).limit(100)
         var cursor: ScanCursor = ScanCursor.INITIAL
@@ -309,13 +403,26 @@ class ExposedR2dbcLettuceSuspendedLoadedMap<K: Any, V: Any>(
         }
     }
 
-    override fun close() {
+    /**
+     * [suspendClose]를 [Dispatchers.IO] blocking bridge에서 실행한다.
+     *
+     * 동기적인 [Closeable] 경계가 필요한 경우에만 사용하고, coroutine 내부에서는
+     * [suspendClose]를 직접 호출하세요.
+     */
+    override fun close(): Unit {
         runBlocking(Dispatchers.IO) {
             suspendClose()
         }
     }
 
-    suspend fun suspendClose() {
+    /**
+     * write-behind worker를 shutdown timeout 안에서 drain하고 소유 resource를 닫는다.
+     *
+     * 호출자 취소는 재전파하지만, connection 정리는 [NonCancellable] 영역에서
+     * 계속 수행합니다. write-behind queue에 이미 수락된 항목은 drain을 시도하며,
+     * timeout 초과 시 경고를 남기고 resource 정리를 진행합니다.
+     */
+    suspend fun suspendClose(): Unit {
         writeBehindChannel?.close()
         try {
             writeBehindJob?.let { job ->

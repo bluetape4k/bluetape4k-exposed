@@ -148,6 +148,26 @@ callback when the suspend lifecycle API is available.
 `keyPrefix`. `count` must be positive and is validated before Redis access. The loaded-map backing keys are deleted first; after a successful deletion, an enabled NearCache clears its own
 `nearCacheName` namespace (local front and Redis back). The method returns the number of backing keys deleted. A backing-cache failure or coroutine cancellation is propagated, and the NearCache is not cleared after an unsuccessful backing deletion. Because the NearCache namespace is cleared as a whole, entries in that repository's NearCache outside the requested pattern may also be removed; other repositories' namespaces are preserved.
 
+## Suspended Loaded Map API Contract
+
+`ExposedR2dbcLettuceSuspendedLoadedMap` exposes coroutine-native operations for a
+single loaded-map namespace:
+
+- `get` and `getAll` read Redis first and use the optional loader for misses.
+- `set` and `putAll` follow `WriteMode`; `warmAll` writes Redis only and never
+  invokes the DB writer or write-behind queue.
+- `evict`, `evictAll`, `clear`, and `invalidateByPattern` affect Redis only.
+  Empty batch inputs return without external I/O, and `count` for pattern
+  invalidation must be positive.
+- `suspendClose` drains accepted write-behind entries up to the configured
+  shutdown timeout, then closes resources owned by the map. Caller cancellation
+  is rethrown while resource cleanup remains protected by `NonCancellable`.
+- `close()` is the `Closeable` bridge for synchronous callers. Coroutine code
+  should call `suspendClose()` so it does not introduce a blocking boundary.
+
+All public suspend operations declare their `Unit` result explicitly where no
+value is returned; cancellation and writer failures are propagated to the caller.
+
 ## Differences from the JDBC Version
 
 | Aspect                 | exposed-jdbc-lettuce                               | exposed-r2dbc-lettuce                        |
