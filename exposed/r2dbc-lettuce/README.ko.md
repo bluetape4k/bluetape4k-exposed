@@ -131,6 +131,17 @@ val config = LettuceCacheConfig(
 
 NearCache가 활성화되면 조회 순서: **Caffeine (로컬) → Redis → DB**
 
+## Lifecycle과 종료
+
+`ExposedR2dbcLettuceSuspendedLoadedMap.suspendClose()`는 loaded map의 코루틴
+네이티브 종료 경로입니다. 설정된 종료 timeout 안에서 write-behind worker를
+drain한 뒤 소유한 Redis 리소스를 닫습니다.
+
+`Closeable.close()`는 동기적인 shutdown 경계를 위한 명시적 blocking bridge입니다.
+R2DBC Lettuce repository는 suspend NearCache 종료를 `Dispatchers.IO`로 이동합니다.
+정지 lifecycle API를 사용할 수 있는 event-loop callback에서는 blocking `close()`를
+호출하지 마세요.
+
 ## 패턴 무효화와 NearCache
 
 `suspend invalidateByPattern(patterns, count)`의 `patterns`는 레포지토리의 `keyPrefix` 아래에서 매칭할 패턴입니다. `count`는 Redis에 접근하기 전에 0보다 큰지 검증합니다. 먼저 loaded-map의 backing 키를 삭제하고, 삭제가 성공하면 NearCache가 활성화된 경우 해당 `nearCacheName` namespace (로컬 front와 Redis back)를 비웁니다. 반환값은 backing에서 삭제된 키 수입니다. backing 캐시의 실패나 코루틴 취소는 호출자에게 전파되며, backing 삭제가 실패하면 NearCache를 비우지 않습니다. NearCache는 요청한 패턴만이 아니라 해당 레포지토리 namespace 전체를 비울 수 있지만, 다른 레포지토리의 namespace는 보존됩니다.
@@ -142,7 +153,7 @@ NearCache가 활성화되면 조회 순서: **Caffeine (로컬) → Redis → DB
 | DB 드라이버        | JDBC (blocking)                                    | R2DBC (non-blocking)                           |
 | 트랜잭션           | `transaction {}` / `suspendedTransactionAsync(IO)` | `suspendTransaction {}`                        |
 | `toEntity`         | 일반 함수 (`fun`)                                  | suspend 함수 (`suspend fun`)                   |
-| `runBlocking` 사용 | 없음 (`ExposedLettuceSuspendedLoadedMap`)          | 없음 (`ExposedR2dbcLettuceSuspendedLoadedMap`) |
+| `runBlocking` 사용 | 없음 (`ExposedLettuceSuspendedLoadedMap`)          | `Dispatchers.IO`의 명시적 `close()` 종료 bridge에서만 사용 |
 | 동기 레포지토리    | `JdbcLettuceRepository` 제공                       | 미제공 (suspend only)                          |
 
 ## 주요 파일/클래스 목록
