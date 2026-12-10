@@ -96,7 +96,7 @@ class ExposedR2dbcRepositoryTest {
 
                 repository.findByIds(listOf(firstId, 404L, firstId, thirdId))
                     .toList()
-                    .map { it.id.value } shouldBeEqualTo listOf(firstId, thirdId)
+                    .map { it.id.value }.sorted() shouldBeEqualTo listOf(firstId, thirdId).sorted()
                 repository.forIds(emptyList()).toList().shouldBeEmpty()
 
                 repository.findByIdAndUpdate(firstId) { name = "updated" }

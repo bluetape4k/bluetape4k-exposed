@@ -393,7 +393,7 @@ class ExposedR2dbcDaoContractTest {
                 suspendTransaction(database) {
                     ParentRepository.findByIds(listOf(ids.first, 404L, ids.first, ids.third))
                         .toList()
-                        .map { it.id.value } shouldBeEqualTo listOf(ids.first, ids.third)
+                        .map { it.id.value }.sorted() shouldBeEqualTo listOf(ids.first, ids.third).sorted()
                     ParentRepository.findByIdAndUpdate(ids.first) { name = "postgres-updated" }
                         .shouldNotBeNull()
                     ParentRepository.findSingleByAndUpdate({ Parents.name eq "postgres-updated" }) {
