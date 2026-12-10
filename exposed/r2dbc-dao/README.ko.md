@@ -168,3 +168,29 @@ JDBC DAO와 R2DBC DAO 의존성은 별도 소비 모듈과 소스 세트에 둔�
 ## 실험 API와 생명 주기 제약
 
 JetBrains는 R2DBC DAO API를 실험 기능으로 표시한다. patch 버전에서도 호환되지 않는 변경이 생길 수 있으므로 Exposed를 업그레이드할 때 소비 코드를 다시 컴파일하고 테스트한다. `ExposedR2dbcDaoSupport`는 production wrapper API로서 `transactionIsolation`(`null`이면 Exposed 기본값)과 `readOnly`(명시하면 해당 값을 사용하고, 생략하면 `database.transactionManager.defaultReadOnly`를 상속)를 받아 suspend statement와 함께 Exposed에 위임한다. connection factory 또는 pool, `R2dbcDatabase`, 드라이버 설정과 자원 종료는 애플리케이션 책임이다. 취소와 rollback 동작은 선택한 드라이버 및 데이터베이스 조합으로 검증한다.
+
+## 고급 Entity API
+
+repository는 Exposed 1.6.1이 제공하는 고급 Entity 표면 중 transaction 경계를
+보존하는 최소 API도 제공한다. 이 메서드들은 transaction을 열거나 commit하지
+않는다.
+
+| API | 계약 |
+| --- | --- |
+| `findByIds(ids)` / `forIds(ids)` | transaction에 묶인 `Flow`를 반환한다. 빈 입력은 안전하게 수집할 수 있는 empty `Flow`로 처리하고, 누락·중복 ID는 Exposed `forIds` semantics를 따른다. |
+| `findByIdAndUpdate(id) { ... }` | 한 row를 update lock으로 읽고 non-suspend callback을 실행하거나 `null`을 반환한다. |
+| `findSingleByAndUpdate(op) { ... }` | 정확히 하나가 일치할 때만 callback을 실행하며, 0건·다건이면 `null`을 반환한다. |
+| `reload(entity, flush)` | 현재 cache에서 Entity를 제거하고 다시 읽는다. `flush = true`이면 pending 변경을 먼저 기록한다. |
+
+반환된 `Flow`는 바깥 transaction이 끝나기 전에 수집해야 한다. callback은
+의도적으로 suspend가 아니며 commit, rollback, cancellation, connection pool
+생명 주기는 호출자가 계속 소유한다.
+
+```kotlin
+suspend fun renameUser(database: R2dbcDatabase, id: Long): String? =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        UserRepository.findByIdAndUpdate(id) { name = "Ada Lovelace" }
+            ?.let { UserRepository.reload(it, flush = true) }
+            ?.name
+    }
+```

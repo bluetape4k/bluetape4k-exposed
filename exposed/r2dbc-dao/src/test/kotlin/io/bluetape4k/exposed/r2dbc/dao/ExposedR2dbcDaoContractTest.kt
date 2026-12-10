@@ -9,6 +9,7 @@ import io.bluetape4k.assertions.shouldBeGreaterOrEqualTo
 import io.bluetape4k.assertions.shouldBeInstanceOf
 import io.bluetape4k.assertions.shouldBeSameInstanceAs
 import io.bluetape4k.assertions.shouldBeTrue
+import io.bluetape4k.assertions.shouldBeNull
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.assertions.shouldNotBeSameInstanceAs
 import io.bluetape4k.exposed.r2dbc.tests.Containers
@@ -33,6 +34,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.vendors.H2Dialect
 import org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntity
@@ -369,9 +371,65 @@ class ExposedR2dbcDaoContractTest {
     }
 
     @Test
-    // 취소, rollback, connection 반환이 한 transaction 경로에서 이어지는지 함께 검증한다.
+    @EnabledIfEnvironmentVariable(named = "EXPOSED_TEST_DB", matches = "POSTGRESQL")
+    fun `PostgreSQL에서 repository 고급 Entity API와 Flow lifetime을 지원한다`() {
+        Containers.Postgres
+
+        runSuspendIO {
+            val previousDatabase = TestDB.POSTGRESQL.db
+            val database = TestDB.POSTGRESQL.connect()
+
+            try {
+                val ids = suspendTransaction(database) {
+                    SchemaUtils.drop(Children, Parents)
+                    SchemaUtils.create(Parents, Children)
+                    val first = ParentRepository.newSuspend { name = "postgres-first" }
+                    val second = ParentRepository.newSuspend { name = "postgres-second" }
+                    val duplicate = ParentRepository.newSuspend { name = "postgres-duplicate" }
+                    ParentRepository.newSuspend { name = "postgres-duplicate" }
+                    Triple(first.id.value, second.id.value, duplicate.id.value)
+                }
+
+                suspendTransaction(database) {
+                    ParentRepository.findByIds(listOf(ids.first, 404L, ids.first, ids.third))
+                        .toList()
+                        .map { it.id.value } shouldBeEqualTo listOf(ids.first, ids.third)
+                    ParentRepository.findByIdAndUpdate(ids.first) { name = "postgres-updated" }
+                        .shouldNotBeNull()
+                    ParentRepository.findSingleByAndUpdate({ Parents.name eq "postgres-updated" }) {
+                        name = "postgres-single-updated"
+                    }.shouldNotBeNull()
+                    ParentRepository.findSingleByAndUpdate({ Parents.name eq "postgres-duplicate" }) {
+                        name = "not-applied"
+                    }.shouldBeNull()
+
+                    val pending = ParentRepository.findById(ids.second).shouldNotBeNull()
+                    pending.name = "postgres-flushed"
+                    ParentRepository.reload(pending, flush = true).shouldNotBeNull().name shouldBeEqualTo
+                        "postgres-flushed"
+                }
+
+                suspendTransaction(database) {
+                    ParentRepository.findById(ids.first).shouldNotBeNull().name shouldBeEqualTo
+                        "postgres-single-updated"
+                    ParentRepository.findById(ids.second).shouldNotBeNull().name shouldBeEqualTo
+                        "postgres-flushed"
+                }
+            } finally {
+                try {
+                    suspendTransaction(database) { SchemaUtils.drop(Children, Parents) }
+                } finally {
+                    TestDB.POSTGRESQL.db = previousDatabase
+                    TransactionManager.closeAndUnregister(database)
+                }
+            }
+        }
+    }
+
+    @Test
+    // 취소, rollback, connection 반환이 repository Flow 경로에서 이어지는지 함께 검증한다.
     @Suppress("LongMethod")
-    fun `관계 Flow 취소 후 rollback 하고 단일 connection pool을 재사용한다`() = runSuspendIO {
+    fun `repository Flow 취소 후 rollback 하고 단일 connection pool을 재사용한다`() = runSuspendIO {
         val url = h2Url()
         val events = ConcurrentLinkedQueue<String>()
         val pool = ConnectionPool(
@@ -399,7 +457,7 @@ class ExposedR2dbcDaoContractTest {
                     name = "committed"
                     this.parent.set(parent)
                 }
-                parent.id
+                parent.id.value
             }
             events.clear()
 
@@ -409,12 +467,12 @@ class ExposedR2dbcDaoContractTest {
             val job = launch {
                 try {
                     suspendTransaction(activeDatabase) {
-                        val parent = Parent.findById(parentId).shouldNotBeNull()
+                        val parent = ParentRepository.findById(parentId).shouldNotBeNull()
                         Child.newSuspend {
                             name = "rolled-back"
                             this.parent.set(parent)
                         }
-                        parent.children.collect {
+                        ParentRepository.findByIds(listOf(parentId)).collect {
                             firstRow.complete(Unit)
                             holdCollection.await()
                         }
@@ -441,7 +499,7 @@ class ExposedR2dbcDaoContractTest {
             events.count { it == "acquire" } shouldBeEqualTo 1
             events.indexOf("rollback-done") shouldBeLessThan events.indexOf("release-done")
             suspendTransaction(activeDatabase) {
-                Parent.findById(parentId).shouldNotBeNull().children.toList().map { it.name }
+                ParentRepository.findByIds(listOf(parentId)).toList().single().children.toList().map { it.name }
             } shouldBeEqualTo listOf("committed")
         } finally {
             disposeDatabaseAndPool(database, pool)
@@ -571,6 +629,10 @@ class ExposedR2dbcDaoContractTest {
 
         var name by Parents.name
         val children by Child referrersOn Children.parent
+    }
+
+    private object ParentRepository : ExposedR2dbcRepository<Parent, Long> {
+        override val entityClass: LongEntityClass<Parent> = Parent
     }
 
     class Child(id: EntityID<Long>) : LongEntity(id) {

@@ -76,6 +76,67 @@ class ExposedR2dbcRepositoryTest {
     }
 
     @Test
+    fun `Entity repository는 다중 ID 조회 update callback과 reload flush를 제공한다`() = runSuspendIO {
+        withH2Database { database ->
+            val support = ExposedR2dbcDaoSupport(database)
+            val repository = Repository()
+
+            val ids = support.withTransaction {
+                SchemaUtils.create(RepositoryRows)
+                val first = repository.newSuspend { name = "first" }
+                val second = repository.newSuspend { name = "second" }
+                val third = repository.newSuspend { name = "duplicate" }
+                repository.newSuspend { name = "duplicate" }
+
+                Triple(first.id.value, second.id.value, third.id.value)
+            }
+
+            support.withTransaction {
+                val (firstId, secondId, thirdId) = ids
+
+                repository.findByIds(listOf(firstId, 404L, firstId, thirdId))
+                    .toList()
+                    .map { it.id.value } shouldBeEqualTo listOf(firstId, thirdId)
+                repository.forIds(emptyList()).toList().shouldBeEmpty()
+
+                repository.findByIdAndUpdate(firstId) { name = "updated" }
+                    .shouldNotBeNull()
+                    .name shouldBeEqualTo "updated"
+                repository.findSingleByAndUpdate({ RepositoryRows.name eq "updated" }) {
+                    name = "single-updated"
+                }.shouldNotBeNull().name shouldBeEqualTo "single-updated"
+                repository.findSingleByAndUpdate({ RepositoryRows.name eq "missing" }) {
+                    name = "not-applied"
+                }.shouldBeNull()
+                repository.findSingleByAndUpdate({ RepositoryRows.name eq "duplicate" }) {
+                    name = "not-applied"
+                }.shouldBeNull()
+                repository.findById(secondId).shouldNotBeNull().name shouldBeEqualTo "second"
+            }
+
+            support.withTransaction {
+                val current = repository.findById(ids.first).shouldNotBeNull()
+                current.name = "database-value"
+            }
+
+            support.withTransaction {
+                val detached = repository.findById(ids.first).shouldNotBeNull()
+                repository.reload(detached).shouldNotBeNull().name shouldBeEqualTo "database-value"
+
+                val pending = repository.findById(ids.second).shouldNotBeNull()
+                pending.name = "flushed"
+                repository.reload(pending, flush = true).shouldNotBeNull().name shouldBeEqualTo "flushed"
+            }
+
+            support.withTransaction {
+                repository.findAllAsList().map { it.name }.toSet() shouldBeEqualTo
+                    setOf("database-value", "flushed", "duplicate")
+                repository.count { RepositoryRows.name eq "duplicate" } shouldBeEqualTo 2L
+            }
+        }
+    }
+
+    @Test
     fun `Entity repository transaction 실패는 insert를 rollback하고 caller database를 재사용한다`() = runSuspendIO {
         withH2Database { database ->
             val support = ExposedR2dbcDaoSupport(database)

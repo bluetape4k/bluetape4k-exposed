@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntity
 import org.jetbrains.exposed.v1.dao.r2dbc.LongEntityClass
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
@@ -40,6 +41,15 @@ fun main() = runBlocking {
             check(ParentRepository.findAllAsList().single().id == parent.id)
             check(ParentRepository.count() == 1L)
             check(ParentRepository.existsById(parent.id.value))
+            check(ParentRepository.findByIds(listOf(parent.id.value, 404L, parent.id.value)).toList().size == 1)
+            check(ParentRepository.forIds(emptyList()).toList().isEmpty())
+            check(ParentRepository.findByIdAndUpdate(parent.id.value) { name = "updated" } != null)
+            check(
+                ParentRepository.findSingleByAndUpdate({ Parents.name eq "updated" }) {
+                    name = "reloaded"
+                } != null,
+            )
+            check(ParentRepository.reload(parent, flush = true)?.name == "reloaded")
             parent
         }
 

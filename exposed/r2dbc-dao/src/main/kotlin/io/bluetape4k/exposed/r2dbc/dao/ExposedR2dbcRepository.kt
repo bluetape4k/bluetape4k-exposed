@@ -1,6 +1,7 @@
 package io.bluetape4k.exposed.r2dbc.dao
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.Op
@@ -67,6 +68,43 @@ public interface ExposedR2dbcRepository<E : Entity<ID>, ID : Any> {
 
     /** [findById]와 같은 nullable ID 조회를 명시적인 이름으로 제공합니다. */
     public suspend fun findByIdOrNull(id: ID): E? = findById(id)
+
+    /**
+     * [ids]에 해당하는 Entity를 현재 transaction에서 조회하는 cursor-backed [Flow]를 반환합니다.
+     *
+     * 빈 ID 목록은 안전하게 수집할 수 있는 빈 Flow가 되고, 비어 있지 않은 목록의 누락 ID와
+     * 중복 ID semantics는 upstream `forIds`를 따릅니다. Flow는 transaction이 닫힌 뒤 수집할
+     * 수 없습니다.
+     */
+    public fun findByIds(ids: List<ID>): Flow<E> = if (ids.isEmpty()) emptyFlow() else entityClass.forIds(ids)
+
+    /** Exposed `EntityClass.forIds` 명칭과의 parity를 제공하는 [findByIds] 별칭입니다. */
+    public fun forIds(ids: List<ID>): Flow<E> = findByIds(ids)
+
+    /**
+     * [id]의 Entity를 `for update`로 조회하고 현재 transaction에서 [block]을 실행합니다.
+     *
+     * Entity가 없으면 `null`을 반환합니다. [block]은 suspend가 아니며, transaction을
+     * 열거나 commit하지 않습니다.
+     */
+    public suspend fun findByIdAndUpdate(id: ID, block: E.() -> Unit): E? =
+        entityClass.findByIdAndUpdate(id) { it.block() }
+
+    /**
+     * 조건에 맞는 Entity가 정확히 하나일 때만 [block]을 실행합니다.
+     *
+     * 결과가 없거나 둘 이상이면 callback을 실행하지 않고 `null`을 반환합니다.
+     */
+    public suspend fun findSingleByAndUpdate(op: () -> Op<Boolean>, block: E.() -> Unit): E? =
+        entityClass.findSingleByAndUpdate(op()) { it.block() }
+
+    /**
+     * [entity]를 현재 transaction에서 다시 읽어 반환합니다.
+     *
+     * [flush]가 `true`이면 pending change를 먼저 flush합니다. 원래 Entity는 cache에서
+     * 제거되고, 반환된 Entity는 새로 읽은 instance일 수 있습니다.
+     */
+    public suspend fun reload(entity: E, flush: Boolean = false): E? = entityClass.reload(entity, flush)
 
     /**
      * 현재 transaction에 연결된 모든 Entity의 cursor-backed [Flow]를 반환합니다.
