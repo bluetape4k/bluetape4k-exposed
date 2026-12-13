@@ -64,7 +64,7 @@ transaction {
 | 결과 | 계약 |
 |---|---|
 | 성공 | 영향을 받은 행 수(일반적으로 `1`)를 반환하고 `nextVersion`을 저장합니다. |
-| `OptimisticLockConflictException` | ID는 있지만 version이 `expectedVersion`과 다릅니다. 다시 읽은 뒤 재시도합니다. |
+| `OptimisticLockConflictException` | ID는 있지만 version이 `expectedVersion`과 다릅니다. MySQL은 `SELECT FOR UPDATE`로 transaction snapshot이 아닌 현재 version을 읽고, 호출자가 transaction을 끝낼 때까지 행 lock을 유지합니다. 다른 dialect는 호출 transaction의 isolation level을 따릅니다. |
 | `OptimisticLockMissingRowException` | 현재 transaction에 해당 ID가 없습니다. |
 | 잘못된 입력 | `nextVersion <= expectedVersion`이면 SQL 전에 `IllegalArgumentException`이 발생합니다. |
 

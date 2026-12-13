@@ -19,7 +19,8 @@ open class OptimisticLockException(
  * 기준 version이 이미 변경되어 낙관적 갱신이 거부되었음을 나타냅니다.
  *
  * @property expectedVersion 호출자가 읽은 기준 version
- * @property actualVersion 실패한 갱신 시점에 같은 ID에서 확인한 현재 version
+ * @property actualVersion 실패 진단 중 같은 ID에서 관찰한 version. MySQL에서는 `SELECT FOR UPDATE`로 현재 version을
+ * 조회하며, 다른 dialect는 호출 transaction의 isolation level에 따른 값을 반환할 수 있습니다.
  */
 class OptimisticLockConflictException(
     entityId: Any,

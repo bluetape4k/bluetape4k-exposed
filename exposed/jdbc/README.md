@@ -60,7 +60,7 @@ transaction {
 | Outcome | Contract |
 |---|---|
 | Success | Returns the affected row count (normally `1`) and stores `nextVersion`. |
-| `OptimisticLockConflictException` | The ID exists, but its version no longer equals `expectedVersion`; reload before retrying. |
+| `OptimisticLockConflictException` | The ID exists, but its version no longer equals `expectedVersion`. MySQL uses `SELECT FOR UPDATE` to read the current `actualVersion` and keeps the row lock until the caller ends the transaction; other dialects follow caller isolation. |
 | `OptimisticLockMissingRowException` | The ID does not exist in the current transaction. |
 | Invalid input | `nextVersion <= expectedVersion` fails before SQL with `IllegalArgumentException`. |
 

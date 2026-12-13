@@ -28,12 +28,18 @@ commit하면, 첫 transaction의 조건부 UPDATE는 현재 version 1과
 - PR #1010의 원자적 조건부 UPDATE와 호출자 소유 transaction 계약은 유지한다.
 - `actualVersion`이 MySQL `REPEATABLE READ`의 기존 transaction 읽기 기준보다
   최신이라고 가정하지 않는다.
-- 정확한 최신 version을 보장할 진단 조회와 API 설명은
-  [#1014](https://github.com/bluetape4k/bluetape4k-exposed/issues/1014)에서
-  MySQL 8 회귀 테스트와 함께 결정한다. #1014는 Epic
+- [#1014](https://github.com/bluetape4k/bluetape4k-exposed/issues/1014)에서는 MySQL
+  JDBC/R2DBC가 실패한 조건부 UPDATE 뒤 `SELECT FOR UPDATE`를 사용해 current read로
+  version을 진단한다. 이 locking read는 호출자가 transaction을 끝낼 때까지 행 lock을
+  유지한다. #1014는 Epic
   [#1003](https://github.com/bluetape4k/bluetape4k-exposed/issues/1003)에 연결했다.
-- #1014가 해결되기 전까지 충돌 예외의 `actualVersion`은 진단용 관찰값이며 최신
-  version 보장으로 취급하지 않는다.
+- MySQL 이외의 dialect에서 `actualVersion`은 호출 transaction의 isolation level에 따른다.
+  따라서 이 속성은 모든 dialect에서 항상 가장 최신 version을 보장하지 않으며,
+  공개 KDoc과 JDBC/R2DBC README가 이 경계를 설명한다.
+- MySQL 8에서 선행 snapshot read, 승자 commit, 패자 conflict 순서를 JDBC와 R2DBC로
+  각각 검증했다. 두 테스트는 수정 전 `actualVersion=0`으로 RED였고, current read 적용
+  뒤 `actualVersion=1`과 승자 데이터 보존으로 GREEN이 됐다. H2 및 PostgreSQL optimistic
+  locking 테스트도 기존 transaction 동작과 호환됨을 확인했다.
 
 ## 다음 변경에서 지킬 규칙
 
@@ -41,20 +47,25 @@ commit하면, 첫 transaction의 조건부 UPDATE는 현재 version 1과
   isolation level과 이미 열린 consistent-read 기준을 확인한다.
 - `actualVersion`을 최신 값이라고 설명하기 전에 MySQL `REPEATABLE READ`에서
   transaction 선행 읽기, 승자 commit, 패자 UPDATE 실패 순서를 검증한다.
-- 최신 값을 제공해야 한다면 locking/current read 또는 별도 조회 transaction을
+- 최신 값을 제공해야 한다면 잠금 읽기(current read) 또는 별도 조회 transaction을
   검토하고, missing-row와 version-conflict 구분 및 rollback 소유권 테스트를 유지한다.
 - 유사한 비동기 관찰 경계는
   [#815 write-behind 테스트 교훈](2026-09-07-issue-815-write-behind-completion-signals.md)과
   함께 확인한다. 바깥 transaction의 일반 조회가 최신 상태를 보지 못할 수 있다는
-  기존 guard를 낙관적 잠금 진단에도 적용한다.
+  기존 방어 규칙을 낙관적 잠금 진단에도 적용한다.
 
 ## Lesson DoD
 
-- [x] SPW-01: 한국어 개발자용 lesson의 목적과 #1010, #1014, MySQL 공식 문서를
-  근거로 고정했다.
-- [x] SPW-02: 상황, 결정, 결과, 미해결 계약, 재발 방지 규칙을 포함했다.
-- [x] SPW-03: KO-01–KO-07 검토에서 사실, 불확실성, API 식별자, 용어를 보존했다.
-- [x] SPW-04: Exposed 구현·설계와 MySQL isolation 문서를 대조하고 후속 범위를
-  #1014에 연결했다.
-- [x] SPW-05: 최종 Markdown을 다시 읽고 staged `git diff --check`와 Korean
-  terminology audit에서 오류가 없음을 확인했다.
+- [x] SPW-01: 기존 lesson의 독자인 Exposed 유지보수자를 대상으로 #1014의 구현
+  결과를 기록했다. 근거는 JDBC/R2DBC repository 소스와 MySQL 8, H2, PostgreSQL
+  회귀 테스트 결과이며, 공식 MySQL isolation/locking 문서와 #1010·#1014·#1003을
+  연결했다.
+- [x] SPW-02: 상황, 결정, 구현 결과, 검증, dialect 한계, 다음 변경의 방어 규칙을
+  포함했다.
+- [x] SPW-03: 사실과 불확실성을 구분하고 기술 식별자를 유지했다.
+  KO-01–KO-06 검토를 완료했고, KO-07은 현재 terminology rule set에 Exposed scope가
+  없어 N/A로 기록했다.
+- [x] SPW-04: 구현 소스, 테스트 결과, 공식 MySQL isolation/locking 문서와
+  #1014의 결정이 일치함을 확인했다.
+- [x] SPW-05: 최종 Markdown을 다시 읽고 링크·문장 흐름 및 `git diff --check`를
+  확인했다. API 용어와 dialect 경계를 유지했고 근거 없는 계약 주장이 없다.

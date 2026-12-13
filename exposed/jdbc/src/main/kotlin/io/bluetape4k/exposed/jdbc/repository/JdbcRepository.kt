@@ -23,6 +23,7 @@ import org.jetbrains.exposed.v1.core.statements.BatchUpsertStatement
 import org.jetbrains.exposed.v1.core.statements.InsertStatement
 import org.jetbrains.exposed.v1.core.statements.UpdateStatement
 import org.jetbrains.exposed.v1.core.statements.UpsertBuilder
+import org.jetbrains.exposed.v1.core.vendors.MysqlDialect
 import org.jetbrains.exposed.v1.core.vendors.SQLiteDialect
 import org.jetbrains.exposed.v1.core.vendors.currentDialect
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -506,9 +507,12 @@ interface JdbcRepository<ID: Any, E: Any> {
      * SQL UPDATE는 ID와 [expectedVersion]을 함께 조건으로 사용하고, 성공하면
      * [nextVersion]을 같은 statement에서 기록합니다. callback은 business column만
      * 할당해야 하며 version column은 이 helper가 callback 뒤에 덮어씁니다.
-     * affected row가 0이면 같은 transaction에서 현재 version을 확인해
+     * affected row가 0이면 같은 transaction에서 version을 확인해
      * [OptimisticLockConflictException] 또는 [OptimisticLockMissingRowException]을
-     * 던집니다.
+     * 던집니다. MySQL에서는 진단 조회에 `SELECT FOR UPDATE`를 사용해 기존
+     * `REPEATABLE READ` snapshot 대신 현재 version을 읽습니다. 해당 행의 lock은
+     * 호출자가 transaction을 끝낼 때까지 유지됩니다. 다른 dialect의 진단 값은
+     * 호출 transaction의 isolation level을 따릅니다.
      *
      * 이 함수는 transaction, rollback, retry를 생성하지 않습니다. 호출자가
      * JDBC `transaction {}` 안에서 rollback과 최신 데이터 재조회·retry를 소유합니다.
@@ -545,11 +549,14 @@ interface JdbcRepository<ID: Any, E: Any> {
 
         if (affectedRows > 0) return affectedRows
 
-        val actualVersion = table
+        val actualVersionQuery = table
             .select(versionColumn)
             .where { table.id eq id }
-            .firstOrNull()
-            ?.getOrNull(versionColumn)
+        val actualVersion = if (currentDialect is MysqlDialect) {
+            actualVersionQuery.forUpdate().firstOrNull()?.getOrNull(versionColumn)
+        } else {
+            actualVersionQuery.firstOrNull()?.getOrNull(versionColumn)
+        }
 
         if (actualVersion == null) {
             throw OptimisticLockMissingRowException(id)
