@@ -1,6 +1,8 @@
 package io.bluetape4k.exposed.jdbc.repository
 
 import io.bluetape4k.exposed.core.ExposedPage
+import io.bluetape4k.exposed.core.repository.OptimisticLockConflictException
+import io.bluetape4k.exposed.core.repository.OptimisticLockMissingRowException
 import io.bluetape4k.support.requireEquals
 import io.bluetape4k.support.requireGe
 import io.bluetape4k.support.requireLe
@@ -497,6 +499,67 @@ interface JdbcRepository<ID: Any, E: Any> {
         limit: Int? = null,
         updateStatement: IdTable<ID>.(UpdateStatement) -> Unit,
     ): Int = table.update(where = { table.id eq id }, limit = limit, body = updateStatement)
+
+    /**
+     * [id]와 [versionColumn]의 기준 version이 일치할 때만 엔티티를 원자적으로 갱신합니다.
+     *
+     * SQL UPDATE는 ID와 [expectedVersion]을 함께 조건으로 사용하고, 성공하면
+     * [nextVersion]을 같은 statement에서 기록합니다. callback은 business column만
+     * 할당해야 하며 version column은 이 helper가 callback 뒤에 덮어씁니다.
+     * affected row가 0이면 같은 transaction에서 현재 version을 확인해
+     * [OptimisticLockConflictException] 또는 [OptimisticLockMissingRowException]을
+     * 던집니다.
+     *
+     * 이 함수는 transaction, rollback, retry를 생성하지 않습니다. 호출자가
+     * JDBC [transaction] 안에서 rollback과 최신 데이터 재조회·retry를 소유합니다.
+     * version column은 nullable하지 않은 [Column]이어야 하며 [nextVersion]은
+     * [expectedVersion]보다 커야 합니다.
+     *
+     * @param id 엔티티 기본 키
+     * @param versionColumn non-null version column
+     * @param expectedVersion 호출자가 읽은 기준 version
+     * @param nextVersion 성공 시 기록할 더 큰 version
+     * @param updateStatement business column 할당. version column은 할당하지 않습니다.
+     * @return 갱신한 행 수. ID predicate를 사용하므로 정상 결과는 `1`입니다.
+     * @throws IllegalArgumentException [nextVersion]이 [expectedVersion]보다 크지 않은 경우
+     * @throws OptimisticLockConflictException 같은 ID의 version이 이미 바뀐 경우
+     * @throws OptimisticLockMissingRowException 같은 ID의 행이 없는 경우
+     */
+    fun <V: Comparable<V>> updateByIdOptimistic(
+        id: ID,
+        versionColumn: Column<V>,
+        expectedVersion: V,
+        nextVersion: V,
+        updateStatement: IdTable<ID>.(UpdateStatement) -> Unit,
+    ): Int {
+        require(nextVersion > expectedVersion) {
+            "nextVersion must be greater than expectedVersion: expected=$expectedVersion, next=$nextVersion"
+        }
+
+        val affectedRows = table.update(
+            where = { (table.id eq id) and (versionColumn eq expectedVersion) },
+        ) {
+            updateStatement(table, it)
+            it[versionColumn] = nextVersion
+        }
+
+        if (affectedRows > 0) return affectedRows
+
+        val actualVersion = table
+            .select(versionColumn)
+            .where { table.id eq id }
+            .firstOrNull()
+            ?.getOrNull(versionColumn)
+
+        if (actualVersion == null) {
+            throw OptimisticLockMissingRowException(id)
+        }
+        throw OptimisticLockConflictException(
+            entityId = id,
+            expectedVersion = expectedVersion,
+            actualVersion = actualVersion,
+        )
+    }
 
     /**
      * [updateStatement]로 [predicate]와 일치하는 모든 행을 갱신합니다.
