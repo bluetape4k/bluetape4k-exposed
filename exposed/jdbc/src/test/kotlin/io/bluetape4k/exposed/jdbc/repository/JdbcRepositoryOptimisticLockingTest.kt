@@ -23,9 +23,12 @@ import org.jetbrains.exposed.v1.core.DatabaseConfig
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.update
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 
@@ -95,6 +98,72 @@ class JdbcRepositoryOptimisticLockingTest: AbstractExposedTest() {
             exception.entityId shouldBeEqualTo id
             exception.expectedVersion shouldBeEqualTo 0
             exception.actualVersion shouldBeEqualTo 1
+            val record = VersionedRepository.findById(id)
+            record.title shouldBeEqualTo "winner"
+            record.version shouldBeEqualTo 1
+        }
+    }
+
+    @Test
+    fun `MySQL REPEATABLE_READ conflict reports the latest committed version`() {
+        assumeTrue(TestDB.MYSQL_V8 in TestDB.enabledDialects())
+
+        withTables(TestDB.MYSQL_V8, VersionedTable) {
+            val id = VersionedRepository.insert()
+            commit()
+
+            val staleFixture = writerFixture(TestDB.MYSQL_V8, "jdbc-optimistic-repeatable-read-stale")
+            val winnerFixture = writerFixture(TestDB.MYSQL_V8, "jdbc-optimistic-repeatable-read-winner")
+            val snapshotRead = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val allowConflictCheck = CountDownLatch(1)
+
+            runSuspendIO {
+                val staleTransaction = async(Dispatchers.IO) {
+                    withDb(staleFixture, configure = {
+                        defaultIsolationLevel = java.sql.Connection.TRANSACTION_REPEATABLE_READ
+                    }) {
+                        VersionedRepository.findById(id).version shouldBeEqualTo 0
+                        snapshotRead.complete(Unit)
+                        check(allowConflictCheck.await(10, TimeUnit.SECONDS)) {
+                            "winner did not commit before the stale update"
+                        }
+
+                        val exception = assertFailsWith<OptimisticLockConflictException> {
+                            VersionedRepository.updateByIdOptimistic(
+                                id = id,
+                                versionColumn = VersionedTable.version,
+                                expectedVersion = 0,
+                                nextVersion = 1,
+                            ) {
+                                it[VersionedTable.title] = "stale"
+                            }
+                        }
+
+                        exception.actualVersion shouldBeEqualTo 1
+                        rollback()
+                    }
+                }
+
+                withTimeout(10.seconds) { snapshotRead.await() }
+                try {
+                    async(Dispatchers.IO) {
+                        withDb(winnerFixture) {
+                            VersionedRepository.updateByIdOptimistic(
+                                id = id,
+                                versionColumn = VersionedTable.version,
+                                expectedVersion = 0,
+                                nextVersion = 1,
+                            ) {
+                                it[VersionedTable.title] = "winner"
+                            }
+                        }
+                    }.await()
+                } finally {
+                    allowConflictCheck.countDown()
+                }
+                staleTransaction.await()
+            }
+
             val record = VersionedRepository.findById(id)
             record.title shouldBeEqualTo "winner"
             record.version shouldBeEqualTo 1

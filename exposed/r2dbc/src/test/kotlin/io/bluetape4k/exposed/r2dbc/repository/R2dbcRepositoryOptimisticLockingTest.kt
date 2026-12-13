@@ -15,7 +15,9 @@ import io.bluetape4k.exposed.r2dbc.tests.r2dbcTestDbFixture
 import io.bluetape4k.exposed.r2dbc.tests.withDb
 import io.bluetape4k.exposed.r2dbc.tests.withTables
 import io.bluetape4k.junit5.coroutines.runSuspendIO
+import io.r2dbc.spi.IsolationLevel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,6 +27,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
 import org.jetbrains.exposed.v1.r2dbc.update
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.api.Test
@@ -32,13 +35,20 @@ import kotlin.time.Duration.Companion.seconds
 
 class R2dbcRepositoryOptimisticLockingTest: AbstractExposedR2dbcTest() {
 
-    private fun writerFixture(testDB: TestDB, key: String): R2dbcTestDbFixture<String> =
+    private fun writerFixture(
+        testDB: TestDB,
+        key: String,
+        isolationLevel: IsolationLevel? = null,
+    ): R2dbcTestDbFixture<String> =
         r2dbcTestDbFixture(key, createDatabase = {
             testDB.beforeConnection()
             R2dbcDatabase.connect(
                 databaseConfig = R2dbcDatabaseConfig {
                     setUrl(testDB.connection())
                     testDB.dbConfig(this)
+                    if (isolationLevel != null) {
+                        defaultR2dbcIsolationLevel = isolationLevel
+                    }
                 }
             )
         })
@@ -93,6 +103,70 @@ class R2dbcRepositoryOptimisticLockingTest: AbstractExposedR2dbcTest() {
             exception.entityId shouldBeEqualTo id
             exception.expectedVersion shouldBeEqualTo 0
             exception.actualVersion shouldBeEqualTo 1
+            val record = VersionedRepository.findById(id)
+            record.title shouldBeEqualTo "winner"
+            record.version shouldBeEqualTo 1
+        }
+    }
+
+    @Test
+    fun `MySQL REPEATABLE_READ conflict reports the latest committed version`() = runSuspendIO {
+        assumeTrue(TestDB.MYSQL_V8 in TestDB.enabledDialects())
+
+        withTables(TestDB.MYSQL_V8, VersionedTable) {
+            val id = VersionedRepository.insert()
+            commit()
+
+            val staleFixture = writerFixture(
+                TestDB.MYSQL_V8,
+                "r2dbc-optimistic-repeatable-read-stale",
+                IsolationLevel.REPEATABLE_READ,
+            )
+            val winnerFixture = writerFixture(TestDB.MYSQL_V8, "r2dbc-optimistic-repeatable-read-winner")
+            val snapshotRead = CompletableDeferred<Unit>()
+            val allowConflictCheck = CompletableDeferred<Unit>()
+
+            val staleTransaction = async(Dispatchers.IO) {
+                withDb(staleFixture) {
+                    VersionedRepository.findById(id).version shouldBeEqualTo 0
+                    snapshotRead.complete(Unit)
+                    withTimeout(10.seconds) { allowConflictCheck.await() }
+
+                    val exception = assertFailsWith<OptimisticLockConflictException> {
+                        VersionedRepository.updateByIdOptimistic(
+                            id = id,
+                            versionColumn = VersionedTable.version,
+                            expectedVersion = 0,
+                            nextVersion = 1,
+                        ) {
+                            it[VersionedTable.title] = "stale"
+                        }
+                    }
+
+                    exception.actualVersion shouldBeEqualTo 1
+                    rollback()
+                }
+            }
+
+            withTimeout(10.seconds) { snapshotRead.await() }
+            try {
+                async(Dispatchers.IO) {
+                    withDb(winnerFixture) {
+                        VersionedRepository.updateByIdOptimistic(
+                            id = id,
+                            versionColumn = VersionedTable.version,
+                            expectedVersion = 0,
+                            nextVersion = 1,
+                        ) {
+                            it[VersionedTable.title] = "winner"
+                        }
+                    }
+                }.await()
+            } finally {
+                allowConflictCheck.complete(Unit)
+            }
+            staleTransaction.await()
+
             val record = VersionedRepository.findById(id)
             record.title shouldBeEqualTo "winner"
             record.version shouldBeEqualTo 1
