@@ -119,7 +119,7 @@
 - [x] 사용자의 single-developer 지침에 따라 별도 reviewer를 실행하지 않는다. 대신 현재 branch의 diff를 source/API/ABI/test/concurrency/docs 관점으로 직접 읽고, P0/P1 finding이 없음을 evidence로 기록한다.
 - [x] 다음 항목을 diff review checklist로 확인한다: 기존 `updateById` source/ABI 보존, JDBC/R2DBC signature parity, callback 뒤 version assignment, 0-row diagnostic race의 한계 문서화, cancellation propagation, rollback ownership, soft-delete 범위, EN/KO README parity, test isolation.
 - [x] `git status --short`, `git diff --stat`, `git diff --check`, 변경 파일 목록을 재확인하고 commit/branch가 worktree 밖의 dirty state를 건드리지 않았는지 확인한다.
-- [ ] 구현 완료 후 issue #1005에 PR link와 검증 결과를 연결하고, `exposed-workshop#284`와 `exposed-r2dbc-workshop#248`의 consumer work가 production API에 의존한다는 점을 cross-repo follow-up으로 남긴다. 이 계획은 PR 생성/merge를 자동 승인하지 않는다.
+- [x] 구현 완료 후 issue #1005에 PR [#1010](https://github.com/bluetape4k/bluetape4k-exposed/pull/1010)와 검증 결과를 연결하고, `exposed-workshop#284`와 `exposed-r2dbc-workshop#248`의 consumer work가 production API에 의존한다는 점을 cross-repo follow-up으로 남긴다. 이 계획은 PR merge를 자동 승인하지 않는다.
 
 ## 예상 변경 파일
 
