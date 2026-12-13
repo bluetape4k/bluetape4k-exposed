@@ -93,17 +93,17 @@
   - **Action:** PR 대상 repository/base/head/action을 승인 계획과 대조한다.
   - **Evidence:** 사용자가 `bluetape4k-exposed:develop` 대상 `fix/issue-1014-mysql-optimistic-diagnostic` PR 생성과 CI 실행을 승인했다.
   - **Failure:** 승인되지 않은 repository/base/head로 PR을 만들지 않는다.
-- [ ] **CG-12 — 정확한 head 게시**
+- [x] **CG-12 — 정확한 head 게시**
   - **Action:** 검증된 task branch head만 origin에 게시한다.
-  - **Evidence:** remote branch SHA와 local head가 일치한다.
+  - **Evidence:** `6072cfbabaa674db8b4a2c6964e23535223c27db`를 origin feature branch에 push했고, remote branch read-back SHA가 local HEAD와 일치했다. 후속 checklist commit은 같은 branch에서 별도로 검증한다.
   - **Failure:** 예상 밖 remote history 또는 dirty diff가 있으면 push를 중단한다.
 - [x] **CG-12A — PR 직전 기준 갱신**
   - **Action:** PR 생성 직전에 AGENTS, workflow, issue metadata 및 PR 규칙을 다시 읽는다.
   - **Evidence:** PR 직전 workspace/repository `AGENTS.md`, approved plan, issue #1014, Epic #1003, base `origin/develop`을 다시 확인했다. #1014는 OPEN, assignee `debop`, milestone `2.2.0`, labels `bug`/`documentation`/`test`; task head `d2bc7c2860a2979d3a9ba158187d53a7e2ab7695`가 `origin/develop` `b5726ed34f85fb56b005dc4f355bd78653ce27a2` 위의 단일 commit이며 해당 head의 기존 PR은 없다.
   - **Failure:** 새 기준을 반영하기 전 PR을 만들지 않는다.
-- [ ] **CG-13 — PR 생성 및 read-back**
+- [x] **CG-13 — PR 생성 및 read-back**
   - **Action:** Korean body로 #1014에 연결한 PR을 만들고 metadata를 확인한다.
-  - **Evidence:** PR URL/number, head SHA, assignee, milestone, labels, `## DoD Status` 마지막 섹션.
+  - **Evidence:** [PR #1015](https://github.com/bluetape4k/bluetape4k-exposed/pull/1015), base `develop`, head `fix/issue-1014-mysql-optimistic-diagnostic`; PR head는 최초 게시 SHA와 일치했다. assignee `debop`, milestone `2.2.0`, labels `bug`/`documentation`/`test`; `Fixes #1014`와 마지막 `## DoD Status`를 live read-back했다.
   - **Failure:** 연결·metadata 오류를 고치기 전 CI 진행을 막는다.
 - [ ] **CG-14 — exact-head CI 및 리뷰**
   - **Action:** exact-head CI, 리뷰/스레드, 독립 최종 코드 리뷰, 적용 artifact를 확인한다.
@@ -225,4 +225,4 @@
 
 ## 현재 상태
 
-**LOCAL IMPLEMENTATION AND REVIEW VERIFIED; PR PENDING** — MySQL 8 REPEATABLE READ에서 JDBC/R2DBC RED를 확인하고 MySQL 전용 `SELECT FOR UPDATE` 진단 current read를 적용했다. MySQL 8 JDBC 15/15, R2DBC 16/16, PostgreSQL 설정 실행 JDBC 14 pass + MySQL-only 1 skip, R2DBC 15 pass + MySQL-only 1 skip. ABI, production/test-source detekt 및 `git diff --check` 통과. 독립 리뷰 report는 `APPROVE; P0=0/P1=0/P2=0/P3=0`. Commit/PR, exact-head CI와 GitHub review/thread read-back은 남아 있다.
+**PR OPEN; EXACT-HEAD CI PENDING** — 구현과 독립 리뷰는 통과했고 PR #1015가 `develop` 대상으로 생성되어 #1014를 닫도록 연결됐다. initial PR head read-back에서 commit, assignee, milestone, labels, `## DoD Status`가 일치했다. PR 생성 직후 required CI 중 일부는 pending이고 stable manual link check는 pass였다. 후속 checklist commit을 push한 뒤 새 exact head CI와 review/thread read-back을 확인한다.
