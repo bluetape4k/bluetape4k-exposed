@@ -40,6 +40,45 @@ H2/PostgreSQL tests cover ordinary inserts, nullable values, generated IDs and i
 - **SELECT \* support**: `ImplicitQuery` / `FieldSet.selectImplicitAll()` — generates `SELECT *` SQL
 - **CTE SELECT queries**: `withCte()` / `withCtes()` for PostgreSQL/MySQL `WITH` and `WITH RECURSIVE`
 - **Async table metadata**: `Table.suspendColumnMetadata()`, `suspendIndexes()`, and other async metadata APIs
+- **Optimistic concurrency**: suspend `updateByIdOptimistic` with caller-owned retry and rollback
+
+## Optimistic concurrency
+
+Use the suspend `updateByIdOptimistic` inside the caller's
+`suspendTransaction {}` when a non-null version column protects a row from lost
+updates. It emits one conditional `UPDATE` matching the ID and
+`expectedVersion`, then writes `nextVersion` in that same statement.
+
+```kotlin
+object VersionedUserTable: LongIdTable("versioned_users") {
+    val name = varchar("name", 100)
+    val version = integer("version").default(0)
+}
+
+suspendTransaction {
+    userRepository.updateByIdOptimistic(
+        id = userId,
+        versionColumn = VersionedUserTable.version,
+        expectedVersion = loadedUser.version,
+        nextVersion = loadedUser.version + 1,
+    ) {
+        it[VersionedUserTable.name] = "Bob"
+    }
+}
+```
+
+| Outcome | Contract |
+|---|---|
+| Success | Returns the affected row count (normally `1`) and stores `nextVersion`. |
+| `OptimisticLockConflictException` | The ID exists, but its version no longer equals `expectedVersion`; reload before retrying. |
+| `OptimisticLockMissingRowException` | The ID does not exist in the current transaction. |
+| Invalid input | `nextVersion <= expectedVersion` fails before SQL with `IllegalArgumentException`. |
+
+The helper does not create, commit, rollback, or retry a transaction, and it
+does not translate cancellation. The caller owns rollback and any explicit
+retry after reading the latest version. No soft-delete predicate is added
+automatically; active/deleted visibility remains an explicit repository
+concern.
 
 ## Adding Dependencies
 

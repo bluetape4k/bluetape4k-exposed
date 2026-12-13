@@ -31,6 +31,43 @@ H2/PostgreSQL tests cover ordinary inserts, nullable values, generated IDs and i
 - **Virtual Thread transactions**: Transaction execution on JDK 21+ Virtual Threads
 - **CTE SELECT queries**: `withCte()` / `withCtes()` for PostgreSQL/MySQL `WITH` and `WITH RECURSIVE`
 - **Table/schema extensions**: `ImplicitSelectAll`, `TableExtensions`, `SchemaUtilsExtensions`
+- **Optimistic concurrency**: conditional `updateByIdOptimistic` with caller-owned retry and rollback
+
+## Optimistic concurrency
+
+Use `updateByIdOptimistic` when a non-null version column protects a row from
+lost updates. The helper emits one conditional `UPDATE` whose predicate is the
+ID and `expectedVersion`, then assigns `nextVersion` in that same statement.
+
+```kotlin
+object VersionedUserTable: LongIdTable("versioned_users") {
+    val name = varchar("name", 100)
+    val version = integer("version").default(0)
+}
+
+transaction {
+    userRepository.updateByIdOptimistic(
+        id = userId,
+        versionColumn = VersionedUserTable.version,
+        expectedVersion = loadedUser.version,
+        nextVersion = loadedUser.version + 1,
+    ) {
+        it[VersionedUserTable.name] = "Alice"
+    }
+}
+```
+
+| Outcome | Contract |
+|---|---|
+| Success | Returns the affected row count (normally `1`) and stores `nextVersion`. |
+| `OptimisticLockConflictException` | The ID exists, but its version no longer equals `expectedVersion`; reload before retrying. |
+| `OptimisticLockMissingRowException` | The ID does not exist in the current transaction. |
+| Invalid input | `nextVersion <= expectedVersion` fails before SQL with `IllegalArgumentException`. |
+
+The helper does not create, commit, rollback, or retry a transaction. The
+caller owns rollback and any explicit retry after reading the latest version.
+It also does not add a soft-delete predicate automatically; active/deleted
+visibility remains an explicit repository concern.
 
 ## Adding Dependencies
 

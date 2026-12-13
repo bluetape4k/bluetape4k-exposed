@@ -163,6 +163,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository : io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository {
@@ -207,6 +208,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcReposit
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;ILjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;ILorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/IntJdbcRepository : io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
@@ -249,6 +251,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/IntJdbcRepository$Defau
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/IntJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/IntJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/IntJdbcRepository;ILjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/IntJdbcRepository;ILorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/IntSoftDeletedJdbcRepository : io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository {
@@ -300,6 +303,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/IntSoftDeletedJdbcRepos
 	public static fun softDeleteById (Lio/bluetape4k/exposed/jdbc/repository/IntSoftDeletedJdbcRepository;I)V
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/IntSoftDeletedJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/IntSoftDeletedJdbcRepository;ILjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/IntSoftDeletedJdbcRepository;ILorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/JavaUuidJdbcRepository : io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
@@ -342,6 +346,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/JavaUuidJdbcRepository$
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidJdbcRepository;Ljava/util/UUID;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidJdbcRepository;Ljava/util/UUID;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/JavaUuidSoftDeletedJdbcRepository : io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository {
@@ -393,6 +398,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/JavaUuidSoftDeletedJdbc
 	public static fun softDeleteById (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidSoftDeletedJdbcRepository;Ljava/util/UUID;)V
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidSoftDeletedJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidSoftDeletedJdbcRepository;Ljava/util/UUID;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/JavaUuidSoftDeletedJdbcRepository;Ljava/util/UUID;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
@@ -452,6 +458,7 @@ public abstract interface class io/bluetape4k/exposed/jdbc/repository/JdbcReposi
 	public static synthetic fun updateAll$default (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
 	public fun updateById (Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static synthetic fun updateById$default (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+	public fun updateByIdOptimistic (Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public final class io/bluetape4k/exposed/jdbc/repository/JdbcRepository$DefaultImpls {
@@ -508,6 +515,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/JdbcRepository$DefaultI
 	public static synthetic fun updateAll$default (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static synthetic fun updateById$default (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public final class io/bluetape4k/exposed/jdbc/repository/JdbcRepositoryCursorPaginationKt {
@@ -555,6 +563,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/KotlinUuidJdbcRepositor
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidJdbcRepository;Lkotlin/uuid/Uuid;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidJdbcRepository;Lkotlin/uuid/Uuid;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/KotlinUuidSoftDeletedJdbcRepository : io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository {
@@ -606,6 +615,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/KotlinUuidSoftDeletedJd
 	public static fun softDeleteById (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidSoftDeletedJdbcRepository;Lkotlin/uuid/Uuid;)V
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidSoftDeletedJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidSoftDeletedJdbcRepository;Lkotlin/uuid/Uuid;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/KotlinUuidSoftDeletedJdbcRepository;Lkotlin/uuid/Uuid;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository : io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository {
@@ -650,6 +660,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcReposi
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;JLjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;JLorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/LongJdbcRepository : io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
@@ -692,6 +703,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/LongJdbcRepository$Defa
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/LongJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/LongJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/LongJdbcRepository;JLjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/LongJdbcRepository;JLorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/LongSoftDeletedJdbcRepository : io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository {
@@ -743,6 +755,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/LongSoftDeletedJdbcRepo
 	public static fun softDeleteById (Lio/bluetape4k/exposed/jdbc/repository/LongSoftDeletedJdbcRepository;J)V
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/LongSoftDeletedJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/LongSoftDeletedJdbcRepository;JLjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/LongSoftDeletedJdbcRepository;JLorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository : io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
@@ -819,6 +832,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcReposito
 	public static fun softDeleteById (Lio/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository;Ljava/lang/Object;)V
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/StringJdbcRepository : io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
@@ -861,6 +875,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/StringJdbcRepository$De
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/StringJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/StringJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/StringJdbcRepository;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/StringJdbcRepository;Ljava/lang/String;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/StringSoftDeletedJdbcRepository : io/bluetape4k/exposed/jdbc/repository/SoftDeletedJdbcRepository {
@@ -912,6 +927,7 @@ public final class io/bluetape4k/exposed/jdbc/repository/StringSoftDeletedJdbcRe
 	public static fun softDeleteById (Lio/bluetape4k/exposed/jdbc/repository/StringSoftDeletedJdbcRepository;Ljava/lang/String;)V
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/StringSoftDeletedJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/StringSoftDeletedJdbcRepository;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/StringSoftDeletedJdbcRepository;Ljava/lang/String;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository : io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository {
@@ -956,5 +972,6 @@ public final class io/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcReposi
 	public static fun saveAll (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/lang/Iterable;)Ljava/util/List;
 	public static fun updateAll (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun updateById (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/util/UUID;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/util/UUID;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
