@@ -27,7 +27,8 @@ class OptimisticLockConflictException(
     val actualVersion: Any,
 ): OptimisticLockException(
     entityId = entityId,
-    message = "Optimistic lock conflict for entity $entityId: expected version $expectedVersion, actual version $actualVersion",
+    message = "Optimistic lock conflict for entity $entityId: " +
+        "expected version $expectedVersion, actual version $actualVersion",
 )
 
 /**

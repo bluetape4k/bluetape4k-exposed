@@ -374,6 +374,22 @@ public final class io/bluetape4k/exposed/core/phone/PhoneNumberTransformer : org
 	public fun wrap (Ljava/lang/String;)Lcom/google/i18n/phonenumbers/Phonenumber$PhoneNumber;
 }
 
+public final class io/bluetape4k/exposed/core/repository/OptimisticLockConflictException : io/bluetape4k/exposed/core/repository/OptimisticLockException {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+	public final fun getActualVersion ()Ljava/lang/Object;
+	public final fun getExpectedVersion ()Ljava/lang/Object;
+}
+
+public class io/bluetape4k/exposed/core/repository/OptimisticLockException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEntityId ()Ljava/lang/Object;
+}
+
+public final class io/bluetape4k/exposed/core/repository/OptimisticLockMissingRowException : io/bluetape4k/exposed/core/repository/OptimisticLockException {
+	public fun <init> (Ljava/lang/Object;)V
+}
+
 public final class io/bluetape4k/exposed/core/serializable/BinarySerializedBinaryColumnType : org/jetbrains/exposed/v1/core/ColumnWithTransform {
 	public fun <init> (Lio/bluetape4k/io/serializer/BinarySerializer;I)V
 }

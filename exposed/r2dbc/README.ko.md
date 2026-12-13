@@ -43,6 +43,45 @@ H2/PostgreSQL 테스트는 일반 삽입, nullable 값, 생성 ID와 입력 순�
 - **SELECT \* 지원**: `ImplicitQuery` / `FieldSet.selectImplicitAll()` — `SELECT *` SQL 생성
 - **CTE SELECT 쿼리**: PostgreSQL/MySQL `WITH`, `WITH RECURSIVE`를 위한 `withCte()` / `withCtes()`
 - **테이블 메타데이터 조회**: `Table.suspendColumnMetadata()`, `suspendIndexes()` 등 비동기 메타데이터 API
+- **낙관적 동시성 제어**: 호출자가 retry와 rollback을 소유하는 suspend `updateByIdOptimistic`
+
+## 낙관적 동시성 제어
+
+nullable이 아닌 version column으로 lost update를 막아야 할 때 호출자의
+`suspendTransaction {}` 안에서 suspend `updateByIdOptimistic`을 사용합니다.
+ID와 `expectedVersion`이 일치하는 하나의 조건부 `UPDATE`를 실행하고,
+같은 statement에서 `nextVersion`을 기록합니다.
+
+```kotlin
+object VersionedUserTable: LongIdTable("versioned_users") {
+    val name = varchar("name", 100)
+    val version = integer("version").default(0)
+}
+
+suspendTransaction {
+    userRepository.updateByIdOptimistic(
+        id = userId,
+        versionColumn = VersionedUserTable.version,
+        expectedVersion = loadedUser.version,
+        nextVersion = loadedUser.version + 1,
+    ) {
+        it[VersionedUserTable.name] = "Bob"
+    }
+}
+```
+
+| 결과 | 계약 |
+|---|---|
+| 성공 | 영향을 받은 행 수(일반적으로 `1`)를 반환하고 `nextVersion`을 저장합니다. |
+| `OptimisticLockConflictException` | ID는 있지만 version이 `expectedVersion`과 다릅니다. 다시 읽은 뒤 재시도합니다. |
+| `OptimisticLockMissingRowException` | 현재 transaction에 해당 ID가 없습니다. |
+| 잘못된 입력 | `nextVersion <= expectedVersion`이면 SQL 전에 `IllegalArgumentException`이 발생합니다. |
+
+helper는 transaction을 생성하거나 commit, rollback, retry를 자동으로
+수행하지 않으며 cancellation을 변환하지 않습니다. 최신 version을 읽은
+뒤 rollback과 명시적 재시도는 호출자가 소유합니다. soft-delete predicate도
+자동으로 추가하지 않으므로 활성/삭제 행의 가시성은 repository에서
+명시적으로 결정해야 합니다.
 
 ## 의존성 추가
 

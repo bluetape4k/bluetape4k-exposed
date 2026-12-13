@@ -458,7 +458,7 @@ interface R2dbcRepository<ID: Any, E: Any> {
      * 이 함수는 transaction, rollback, retry를 생성하지 않습니다. 호출자가
      * `suspendTransaction {}` 안에서 rollback과 최신 데이터 재조회·retry를 소유합니다.
      * version column은 nullable하지 않은 [Column]이어야 하며 [nextVersion]은
-     * [expectedVersion]보다 커야 합니다. 취소는 [CancellationException]으로
+     * [expectedVersion]보다 커야 합니다. 취소는 `CancellationException`으로
      * 변환하지 않고 기존 Exposed R2DBC lifecycle에 맡깁니다.
      *
      * @param id 엔티티 기본 키

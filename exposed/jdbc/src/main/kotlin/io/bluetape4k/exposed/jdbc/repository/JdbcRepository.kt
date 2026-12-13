@@ -511,7 +511,7 @@ interface JdbcRepository<ID: Any, E: Any> {
      * 던집니다.
      *
      * 이 함수는 transaction, rollback, retry를 생성하지 않습니다. 호출자가
-     * JDBC [transaction] 안에서 rollback과 최신 데이터 재조회·retry를 소유합니다.
+     * JDBC `transaction {}` 안에서 rollback과 최신 데이터 재조회·retry를 소유합니다.
      * version column은 nullable하지 않은 [Column]이어야 하며 [nextVersion]은
      * [expectedVersion]보다 커야 합니다.
      *
