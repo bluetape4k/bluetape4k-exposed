@@ -390,6 +390,10 @@ public final class io/bluetape4k/exposed/core/repository/OptimisticLockMissingRo
 	public fun <init> (Ljava/lang/Object;)V
 }
 
+public abstract interface class io/bluetape4k/exposed/core/repository/VersionedRecord {
+	public abstract fun getVersion ()Ljava/lang/Comparable;
+}
+
 public final class io/bluetape4k/exposed/core/serializable/BinarySerializedBinaryColumnType : org/jetbrains/exposed/v1/core/ColumnWithTransform {
 	public fun <init> (Lio/bluetape4k/io/serializer/BinarySerializer;I)V
 }
