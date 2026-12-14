@@ -118,6 +118,8 @@ public abstract interface class io/bluetape4k/exposed/jdbc/repository/AuditableJ
 	public static synthetic fun auditedUpdateAll$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
 	public fun auditedUpdateById (Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static synthetic fun auditedUpdateById$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+	public fun auditedUpdateByIdOptimistic (Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)I
+	public static synthetic fun auditedUpdateByIdOptimistic$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
 	public abstract fun getTable ()Lio/bluetape4k/exposed/core/auditable/AuditableIdTable;
 	public synthetic fun getTable ()Lorg/jetbrains/exposed/v1/core/dao/id/IdTable;
 }
@@ -127,6 +129,8 @@ public final class io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository
 	public static synthetic fun auditedUpdateAll$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static synthetic fun auditedUpdateById$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)I
+	public static synthetic fun auditedUpdateByIdOptimistic$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
@@ -166,12 +170,18 @@ public final class io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository
 	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
 }
 
+public final class io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepositoryKt {
+	public static final fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Lio/bluetape4k/exposed/core/repository/VersionedRecord;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)I
+	public static synthetic fun auditedUpdateByIdOptimistic$default (Lio/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository;Lio/bluetape4k/exposed/core/repository/VersionedRecord;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+}
+
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository : io/bluetape4k/exposed/jdbc/repository/AuditableJdbcRepository {
 }
 
 public final class io/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository$DefaultImpls {
 	public static fun auditedUpdateAll (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;ILjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;ILorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)I
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/IntAuditableJdbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
@@ -628,6 +638,7 @@ public abstract interface class io/bluetape4k/exposed/jdbc/repository/LongAudita
 public final class io/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository$DefaultImpls {
 	public static fun auditedUpdateAll (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;JLjava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;JLorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)I
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/LongAuditableJdbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
@@ -940,6 +951,7 @@ public abstract interface class io/bluetape4k/exposed/jdbc/repository/UUIDAudita
 public final class io/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository$DefaultImpls {
 	public static fun auditedUpdateAll (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/util/UUID;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;)I
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/util/UUID;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)I
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;)Ljava/util/List;
 	public static fun batchInsert (Lio/bluetape4k/exposed/jdbc/repository/UUIDAuditableJdbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;)Ljava/util/List;

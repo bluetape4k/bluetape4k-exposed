@@ -470,10 +470,46 @@ suspendTransaction {
 
 ## AuditableR2dbcRepository 추가 메서드
 
+### 감사 필드를 포함한 낙관적 갱신
+
+non-null version 컬럼으로 감사 대상 행을 보호할 때 suspend
+`auditedUpdateByIdOptimistic` overload를 사용합니다. ID/version compare-and-set,
+업무 컬럼, `nextVersion`, `updatedBy`, DB `CURRENT_TIMESTAMP`를 하나의
+`UPDATE` 문으로 실행합니다.
+
+```kotlin
+object VersionedArticleTable : AuditableLongIdTable("versioned_articles") {
+    val title = varchar("title", 255)
+    val version = integer("version").default(0)
+}
+
+suspendTransaction {
+    val loaded = repo.findById(articleId)
+    repo.auditedUpdateByIdOptimistic(
+        record = loaded,
+        versionColumn = VersionedArticleTable.version,
+        nextVersion = loaded.version + 1,
+        updatedBy = "editor",
+    ) {
+        it[VersionedArticleTable.title] = "Published"
+    }
+}
+```
+
+record overload는 `VersionedRecord.version`을 `expectedVersion`으로 사용하며,
+version column과 다음 값은 호출자가 제공합니다. 오래된 record는
+`OptimisticLockConflictException`, 없는 ID는 `OptimisticLockMissingRowException`을
+발생시키고 compare-and-set 실패 시 업무 필드와 감사 필드는 그대로 유지됩니다.
+helper는 transaction을 생성하거나 commit, rollback, retry하지 않으며 cancellation도
+가로채지 않습니다. 호출자가 `suspendTransaction {}` 경계와 최신 record 재조회·retry를
+소유합니다. callback에서는 version·감사 컬럼을 직접 대입하지 않습니다.
+
 | 메서드                                        | suspend 여부 | 반환 타입 | 설명                                     |
 |-----------------------------------------------|--------------|-----------|------------------------------------------|
 | `auditedUpdateById(id, updatedBy, ...)`       | suspend      | `Int`     | ID로 수정하고 감사 컬럼 설정             |
 | `auditedUpdateAll(updatedBy, predicate, ...)` | suspend      | `Int`     | 조건에 맞게 일괄 수정하고 감사 컬럼 설정 |
+| `auditedUpdateByIdOptimistic(id, ...)`        | suspend      | `Int`     | version과 감사 컬럼을 함께 조건부 수정   |
+| `auditedUpdateByIdOptimistic(record, ...)`   | suspend      | `Int`     | record version을 사용하는 overload      |
 
 ## 편의 타입 별칭
 
