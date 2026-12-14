@@ -13,6 +13,7 @@ JetBrains Exposed DAO 계층을 위한 Entity helper, String 기반 DAO 엔티�
 - **생성형 ID DAO
   wrapper**: `exposed-core`의 KSUID, KSUID millis, ULID, Snowflake, Timebased UUID, Timebased UUID Base62 테이블에 대응하는 Entity/EntityClass 쌍
 - **Auditable DAO 기반 클래스**: `flush()` 중 감사 사용자명을 채우는 `AuditableEntity`와 Int/Long/UUID EntityClass 쌍
+- **Versioned DAO 기반 클래스**: 단건 flush에 원자적 낙관적 잠금을 적용하는 `VersionedEntity`, `VersionedEntityBase`, `VersionedAuditableEntity`
 - `exposed-core`를 기반으로 하며, 테이블 정의와 DAO 엔티티 helper의 경계를 분리
 
 ## 의존성 추가
@@ -227,6 +228,7 @@ class TokenEntity(id: TimebasedUUIDBase62EntityID): TimebasedUUIDBase62Entity(id
 | `StringEntity.kt`                     | String PK 기반 Entity/EntityClass                                         |
 | `auditable/AuditableEntity.kt`        | `flush()` 중 `createdBy` 또는 `updatedBy`를 설정하는 DAO 감사 기반 클래스 |
 | `auditable/AuditableEntityClass.kt`   | Int/Long/UUID Auditable EntityClass helper                                |
+| `versioned/VersionedEntity.kt`        | version 계약, 단건 원자 flush, 감사 필드 통합                        |
 | `dao/id/KsuidEntity.kt`               | KSUID Entity/EntityClass 쌍                                               |
 | `dao/id/KsuidMillisEntity.kt`         | KSUID millis Entity/EntityClass 쌍                                        |
 | `dao/id/UlidEntity.kt`                | ULID Entity/EntityClass 쌍                                                |
@@ -336,6 +338,69 @@ transaction {
 | `Int`  | `AuditableIntEntity`  | `AuditableIntEntityClass`  |
 | `Long` | `AuditableLongEntity` | `AuditableLongEntityClass` |
 | `UUID` | `AuditableUUIDEntity` | `AuditableUUIDEntityClass` |
+
+## VersionedEntity (DAO 원자적 낙관적 잠금)
+
+`VersionedEntityBase`는 관리 중인 DAO 엔티티의 단건 `flush()`를 compare-and-set
+갱신으로 바꿉니다. 생성되는 SQL은 Entity cache에서 읽은 version과 엔티티 ID를
+동시에 조건으로 사용합니다.
+
+```sql
+UPDATE versioned_articles
+SET title = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP, version = ?
+WHERE id = ? AND version = ?
+```
+
+`VersionedAuditableEntity`는 같은 SQL 문에 `updatedBy`와 DB
+`CURRENT_TIMESTAMP`를 추가합니다. 갱신에 성공하면 DB에서 Entity를 다시 읽어
+in-memory 상태를 확정하고, 오래된 writer는 `OptimisticLockConflictException`,
+없는 row는 `OptimisticLockMissingRowException`을 받습니다.
+
+### Versioned 감사 엔티티 예제
+
+```kotlin
+import io.bluetape4k.exposed.core.auditable.AuditableLongIdTable
+import io.bluetape4k.exposed.dao.versioned.VersionedAuditableEntity
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
+import org.jetbrains.exposed.v1.dao.EntityClass
+
+object VersionedArticleTable : AuditableLongIdTable("versioned_articles") {
+    val title = varchar("title", 255)
+    val version = integer("version").default(0)
+}
+
+class VersionedArticle(id: EntityID<Long>) : VersionedAuditableEntity<Long, Int>(
+    id,
+    versionColumn = VersionedArticleTable.version,
+    updatedAtColumn = VersionedArticleTable.updatedAt,
+) {
+    companion object : EntityClass<Long, VersionedArticle>(VersionedArticleTable)
+
+    var title by VersionedArticleTable.title
+    override var version by VersionedArticleTable.version
+    override fun nextVersion(currentVersion: Int): Int = currentVersion + 1
+
+    override var createdBy by VersionedArticleTable.createdBy
+    override var createdAt by VersionedArticleTable.createdAt
+    override var updatedBy by VersionedArticleTable.updatedBy
+    override var updatedAt by VersionedArticleTable.updatedAt
+}
+```
+
+업무 필드를 변경한 뒤 `entity.flush()`를 명시적으로 호출합니다. helper는
+transaction을 열거나 commit·rollback·retry하지 않습니다. 충돌 후에는 Entity를
+refresh하거나 rollback하고 다시 읽은 뒤 retry해야 하며, 단조 증가하는
+`nextVersion` 정책은 호출자가 제공합니다.
+
+Exposed 1.6.1의 `EntityBatchUpdate`는 행마다 다른 version predicate를 표현할 수
+없습니다. 따라서 저장된 `VersionedEntity`의 batch flush는
+`UnsupportedOperationException`으로 거부합니다. ID만 조건으로 하는 update로
+조용히 대체하면 낙관적 잠금 보장이 사라지므로 의도적인 제한입니다. 신규 엔티티는
+Exposed의 기존 INSERT 경로를 사용합니다.
+
+DAO 모듈은 감사 timestamp를 위해 Exposed `exposed-java-time` compile-only API를
+사용합니다. `Auditable` 테이블을 사용하는 애플리케이션은 해당 dependency를
+runtime에도 제공해야 합니다.
 
 ## 테스트
 

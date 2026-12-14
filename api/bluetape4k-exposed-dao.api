@@ -124,3 +124,35 @@ public class io/bluetape4k/exposed/dao/id/UlidEntityClass : io/bluetape4k/expose
 	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/UlidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
+public abstract class io/bluetape4k/exposed/dao/versioned/VersionedAuditableEntity : io/bluetape4k/exposed/dao/versioned/VersionedEntityBase, io/bluetape4k/exposed/core/auditable/Auditable {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;Lorg/jetbrains/exposed/v1/core/Column;Lorg/jetbrains/exposed/v1/core/Column;)V
+	public fun flush (Lorg/jetbrains/exposed/v1/dao/EntityBatchUpdate;)Z
+	public abstract fun getCreatedAt ()Ljava/time/Instant;
+	public abstract fun getCreatedBy ()Ljava/lang/String;
+	public abstract fun getUpdatedAt ()Ljava/time/Instant;
+	public abstract fun getUpdatedBy ()Ljava/lang/String;
+	protected fun isNewVersionedEntity ()Z
+	public abstract fun setCreatedAt (Ljava/time/Instant;)V
+	public abstract fun setCreatedBy (Ljava/lang/String;)V
+	public abstract fun setUpdatedAt (Ljava/time/Instant;)V
+	public abstract fun setUpdatedBy (Ljava/lang/String;)V
+}
+
+public abstract interface class io/bluetape4k/exposed/dao/versioned/VersionedEntity {
+	public abstract fun getVersion ()Ljava/lang/Comparable;
+	public abstract fun getVersionColumn ()Lorg/jetbrains/exposed/v1/core/Column;
+	public abstract fun nextVersion (Ljava/lang/Comparable;)Ljava/lang/Comparable;
+}
+
+public abstract class io/bluetape4k/exposed/dao/versioned/VersionedEntityBase : org/jetbrains/exposed/v1/dao/Entity, io/bluetape4k/exposed/dao/versioned/VersionedEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;Lorg/jetbrains/exposed/v1/core/Column;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun flush (Lorg/jetbrains/exposed/v1/dao/EntityBatchUpdate;)Z
+	protected final fun flushVersionedEntity (Lorg/jetbrains/exposed/v1/dao/EntityBatchUpdate;ZLkotlin/jvm/functions/Function2;)Z
+	public static synthetic fun flushVersionedEntity$default (Lio/bluetape4k/exposed/dao/versioned/VersionedEntityBase;Lorg/jetbrains/exposed/v1/dao/EntityBatchUpdate;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)Z
+	public final fun getVersionColumn ()Lorg/jetbrains/exposed/v1/core/Column;
+	public fun hashCode ()I
+	protected fun isNewVersionedEntity ()Z
+	protected final fun isPersistedVersionedEntity ()Z
+}
+

@@ -14,6 +14,7 @@ Provides Entity helpers, String-based DAO entities, auditable DAO bases, and Ent
 - **Generated-ID DAO
   wrappers**: Entity and EntityClass pairs for KSUID, KSUID millis, ULID, Snowflake, Timebased UUID, and Timebased UUID Base62 tables from `exposed-core`
 - **Auditable DAO bases**: `AuditableEntity` and Int/Long/UUID EntityClass pairs that fill audit users during `flush()`
+- **Versioned DAO bases**: `VersionedEntity`, `VersionedEntityBase`, and `VersionedAuditableEntity` for atomic single-entity optimistic locking
 - Built on `exposed-core`, keeping table definitions and DAO entity helpers in separate modules
 
 ## Adding Dependencies
@@ -228,6 +229,7 @@ does not add a dedicated `SoftDeletedEntity` base, so soft-delete filtering rema
 | `StringEntity.kt`                     | Entity/EntityClass with a String primary key                      |
 | `auditable/AuditableEntity.kt`        | DAO audit base; sets `createdBy` or `updatedBy` during `flush()`  |
 | `auditable/AuditableEntityClass.kt`   | Int/Long/UUID auditable EntityClass helpers                       |
+| `versioned/VersionedEntity.kt`        | Version contract, atomic single flush, and audit integration     |
 | `dao/id/KsuidEntity.kt`               | KSUID Entity/EntityClass pair                                     |
 | `dao/id/KsuidMillisEntity.kt`         | KSUID millis Entity/EntityClass pair                              |
 | `dao/id/UlidEntity.kt`                | ULID Entity/EntityClass pair                                      |
@@ -337,6 +339,67 @@ transaction {
 | `Int`       | `AuditableIntEntity`  | `AuditableIntEntityClass`  |
 | `Long`      | `AuditableLongEntity` | `AuditableLongEntityClass` |
 | `UUID`      | `AuditableUUIDEntity` | `AuditableUUIDEntityClass` |
+
+## VersionedEntity (Atomic DAO Optimistic Locking)
+
+`VersionedEntityBase` turns a managed DAO entity's single `flush()` into a compare-and-set
+update. The generated statement includes both the entity ID and the version read from the
+entity cache:
+
+```sql
+UPDATE versioned_articles
+SET title = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP, version = ?
+WHERE id = ? AND version = ?
+```
+
+`VersionedAuditableEntity` adds `updatedBy` and database `CURRENT_TIMESTAMP` to that same
+statement. A successful update refreshes the in-memory entity from the database; a stale
+writer raises `OptimisticLockConflictException`, while a missing row raises
+`OptimisticLockMissingRowException`.
+
+### Versioned auditable entity example
+
+```kotlin
+import io.bluetape4k.exposed.core.auditable.AuditableLongIdTable
+import io.bluetape4k.exposed.dao.versioned.VersionedAuditableEntity
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
+import org.jetbrains.exposed.v1.dao.EntityClass
+
+object VersionedArticleTable : AuditableLongIdTable("versioned_articles") {
+    val title = varchar("title", 255)
+    val version = integer("version").default(0)
+}
+
+class VersionedArticle(id: EntityID<Long>) : VersionedAuditableEntity<Long, Int>(
+    id,
+    versionColumn = VersionedArticleTable.version,
+    updatedAtColumn = VersionedArticleTable.updatedAt,
+) {
+    companion object : EntityClass<Long, VersionedArticle>(VersionedArticleTable)
+
+    var title by VersionedArticleTable.title
+    override var version by VersionedArticleTable.version
+    override fun nextVersion(currentVersion: Int): Int = currentVersion + 1
+
+    override var createdBy by VersionedArticleTable.createdBy
+    override var createdAt by VersionedArticleTable.createdAt
+    override var updatedBy by VersionedArticleTable.updatedBy
+    override var updatedAt by VersionedArticleTable.updatedAt
+}
+```
+
+Call `entity.flush()` explicitly after changing business fields. The helper does not open,
+commit, roll back, or retry a transaction. After a conflict, refresh the entity or roll back
+and reload it before retrying. The caller supplies the monotonic `nextVersion` policy.
+
+Exposed 1.6.1 `EntityBatchUpdate` cannot express a different version predicate per row, so
+persisted `VersionedEntity` instances reject the batch flush path with
+`UnsupportedOperationException`. This is intentional: silently falling back to an ID-only
+update would remove the optimistic-lock guarantee. New entities still use Exposed's normal
+INSERT path.
+
+The DAO module uses Exposed's `exposed-java-time` compile-only API for the audit timestamp;
+applications using `Auditable` tables must keep that dependency available at runtime.
 
 ## Testing
 
