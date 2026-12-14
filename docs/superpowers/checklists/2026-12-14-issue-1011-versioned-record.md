@@ -101,9 +101,9 @@
   - **Action:** Re-read approved authority for `bluetape4k/bluetape4k-exposed`, base `develop`, head branch.
   - **Evidence:** Issue #1011 and approved Type B plan authorize `bluetape4k/bluetape4k-exposed`, base `develop`, head `feat/issue-1011-versioned-record`; live issue is OPEN in milestone `2.2.0`, assigned to `debop`.
   - **Failure:** Stop before push/PR.
-- [ ] **CG-12 — Publish exact head branch**
+- [x] **CG-12 — Publish exact head branch**
   - **Action:** Push only the converged feature branch and read back SHA.
-  - **Evidence:** Matching local/remote head.
+  - **Evidence:** `git push --set-upstream origin feat/issue-1011-versioned-record` succeeded; local and remote exact head both resolve to `e95ade1265ae92c81571a6c64ee874e61cb89a7e`.
   - **Failure:** Stop on mismatch.
 - [x] **CG-12A — Refresh guidance before PR creation**
   - **Action:** Re-read guidance, PR template, and linked issue immediately before `gh pr create`.
