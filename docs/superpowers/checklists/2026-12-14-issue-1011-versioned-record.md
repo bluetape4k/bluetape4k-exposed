@@ -109,9 +109,9 @@
   - **Action:** Re-read guidance, PR template, and linked issue immediately before `gh pr create`.
   - **Evidence:** Fresh guidance anchors, PR template `templates/pr-body-step-dod.md`, issue #1011 body, refs, and no existing PR for this head were read back.
   - **Failure:** Reconcile and rerun affected gates.
-- [ ] **CG-13 — Create and verify the PR**
+- [x] **CG-13 — Create and verify the PR**
   - **Action:** Create Korean issue-linked PR with final `## DoD Status` and verify metadata.
-  - **Evidence:** PR URL/number, exact head, labels, milestone, and body read-back.
+  - **Evidence:** PR #1016 `https://github.com/bluetape4k/bluetape4k-exposed/pull/1016` targets `develop` at head `215c8f3499467f5f59719fd426c2fe2adc718cb9`; labels `documentation`, `feature`, `test`, milestone `2.2.0`, assignee `debop`, body and mergeability read back successfully.
   - **Failure:** Repair live PR before CI.
 - [ ] **CG-14 — Pass CI and inline review**
   - **Action:** Verify exact-head CI, review/thread read-back, and single-developer inline review.
