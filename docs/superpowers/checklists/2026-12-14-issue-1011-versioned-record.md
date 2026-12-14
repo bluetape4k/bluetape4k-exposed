@@ -57,9 +57,9 @@
   - **Action:** Run receipt/preflight, worktree, RED, GREEN, docs/ABI, review, and delivery in order.
   - **Evidence:** Ordered plan and receipt sequence.
   - **Failure:** Re-run affected downstream proof after any reorder.
-- [ ] **CG-01 — Re-read authority**
+- [x] **CG-01 — Re-read authority**
   - **Action:** Re-read current guidance and approved plan immediately before PR creation and final verification.
-  - **Evidence:** Fresh paths, hashes/status, and issue metadata at the delivery boundary.
+  - **Evidence:** Fresh repository/workspace/user guidance anchors, issue #1011 metadata, feature head `2b2fbd9d`, canonical `develop`/`origin/develop` `87238c24`, and PR template read-back completed.
   - **Failure:** Stop before PR creation.
 - [x] **CG-02 — Query historical/current evidence**
   - **Action:** Search GNO collections and verify live issue/PR state.
@@ -93,21 +93,21 @@
   - **Action:** Decide whether a novel reusable lesson is required after RED/GREEN and review.
   - **Evidence:** `docs/lessons/2026-12-14-issue-1011-versioned-record.md` records the Kotlin generic-bound compiler failure, extension-based repair, verification, and prevention rules.
   - **Failure:** Resolve before PR creation.
-- [ ] **CG-10 — Converge final pre-PR proof**
+- [x] **CG-10 — Converge final pre-PR proof**
   - **Action:** Complete Kotlin final checklist, inline review, clean diff, and exact local head.
-  - **Evidence:** P0=0/P1=0 and fresh final checks.
+  - **Evidence:** P0=0/P1=0 inline review, full affected tests/detekt/ABI pass, Korean terminology audit has zero findings, `git diff --check` passes, and feature worktree is clean at `2b2fbd9d`.
   - **Failure:** Keep PR creation blocked.
-- [ ] **CG-11 — Verify PR delivery authority**
+- [x] **CG-11 — Verify PR delivery authority**
   - **Action:** Re-read approved authority for `bluetape4k/bluetape4k-exposed`, base `develop`, head branch.
-  - **Evidence:** Fresh issue/plan and refs.
+  - **Evidence:** Issue #1011 and approved Type B plan authorize `bluetape4k/bluetape4k-exposed`, base `develop`, head `feat/issue-1011-versioned-record`; live issue is OPEN in milestone `2.2.0`, assigned to `debop`.
   - **Failure:** Stop before push/PR.
 - [ ] **CG-12 — Publish exact head branch**
   - **Action:** Push only the converged feature branch and read back SHA.
   - **Evidence:** Matching local/remote head.
   - **Failure:** Stop on mismatch.
-- [ ] **CG-12A — Refresh guidance before PR creation**
+- [x] **CG-12A — Refresh guidance before PR creation**
   - **Action:** Re-read guidance, PR template, and linked issue immediately before `gh pr create`.
-  - **Evidence:** No-drift snapshot.
+  - **Evidence:** Fresh guidance anchors, PR template `templates/pr-body-step-dod.md`, issue #1011 body, refs, and no existing PR for this head were read back.
   - **Failure:** Reconcile and rerun affected gates.
 - [ ] **CG-13 — Create and verify the PR**
   - **Action:** Create Korean issue-linked PR with final `## DoD Status` and verify metadata.
