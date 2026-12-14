@@ -17,7 +17,7 @@ object JdbcOptimisticLockSchema {
     data class VersionedRecord(
         val id: Long = 0L,
         val title: String,
-        val version: Int = 0,
+        override val version: Int = 0,
     ): VersionedRecordContract<Int>, Serializable {
         companion object {
             private const val serialVersionUID = 1L

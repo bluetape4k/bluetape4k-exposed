@@ -3,6 +3,7 @@ package io.bluetape4k.exposed.jdbc.repository
 import io.bluetape4k.exposed.core.ExposedPage
 import io.bluetape4k.exposed.core.repository.OptimisticLockConflictException
 import io.bluetape4k.exposed.core.repository.OptimisticLockMissingRowException
+import io.bluetape4k.exposed.core.repository.VersionedRecord
 import io.bluetape4k.support.requireEquals
 import io.bluetape4k.support.requireGe
 import io.bluetape4k.support.requireLe
@@ -36,6 +37,37 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import java.util.*
 import kotlin.uuid.Uuid
+
+/**
+ * [record]가 보유한 version을 기준으로 엔티티를 원자적으로 갱신합니다.
+ *
+ * 기본 키는 저장소의 [JdbcRepository.extractId]로 추출하고, 기준 version은
+ * [VersionedRecord.version]에서 읽습니다. [versionColumn]과 [nextVersion]은
+ * 호출자가 명시해야 하며, 자동 version 산출이나 transaction·retry는
+ * 제공하지 않습니다. 실제 갱신과 충돌·행 없음 예외의 의미는 ID 기반
+ * [JdbcRepository.updateByIdOptimistic] overload와 같습니다.
+ *
+ * @param record 갱신 대상 레코드. 저장소의 엔티티 타입이 [VersionedRecord]여야 합니다.
+ * @param versionColumn non-null version column
+ * @param nextVersion 성공 시 기록할 더 큰 version
+ * @param updateStatement business column 할당. version column은 할당하지 않습니다.
+ * @return 갱신한 행 수
+ * @throws IllegalArgumentException [nextVersion]이 레코드의 version보다 크지 않은 경우
+ * @throws OptimisticLockConflictException 같은 ID의 version이 이미 바뀐 경우
+ * @throws OptimisticLockMissingRowException 같은 ID의 행이 없는 경우
+ */
+fun <ID: Any, V: Comparable<V>, E: VersionedRecord<V>> JdbcRepository<ID, E>.updateByIdOptimistic(
+    record: E,
+    versionColumn: Column<V>,
+    nextVersion: V,
+    updateStatement: IdTable<ID>.(UpdateStatement) -> Unit,
+): Int = updateByIdOptimistic(
+    id = extractId(record),
+    versionColumn = versionColumn,
+    expectedVersion = record.version,
+    nextVersion = nextVersion,
+    updateStatement = updateStatement,
+)
 
 /**
  * Exposed 1.5.0의 행 수 추정 한도를 INSERT 전에 확인합니다.

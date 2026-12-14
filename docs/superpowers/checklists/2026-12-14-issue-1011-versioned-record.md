@@ -163,9 +163,12 @@
 
 ## Post-RED implementation and completion
 
-- [ ] **GREEN-01 — Implement shared VersionedRecord contract**
-- [ ] **GREEN-02 — Implement JDBC/R2DBC overloads by delegation**
-- [ ] **GREEN-03 — Run targeted and module tests**
+- [x] **GREEN-01 — Implement shared VersionedRecord contract**
+  - **Evidence:** `exposed/core/.../VersionedRecord.kt`; core test 1/1.
+- [x] **GREEN-02 — Implement JDBC/R2DBC overloads by delegation**
+  - **Evidence:** Public constrained extensions in `JdbcRepository.kt` and `R2dbcRepository.kt`; existing ID overload remains the single update implementation.
+- [x] **GREEN-03 — Run targeted and module tests**
+  - **Evidence:** JDBC 31/31 and R2DBC 32/32 across H2, PostgreSQL, and MySQL V8; core 1/1.
 - [ ] **DOC-01 — Update KDoc and EN/KO README parity**
 - [ ] **ABI-01 — Update/check core/JDBC/R2DBC ABI only for intended additions**
 - [ ] **REVIEW-01 — Complete single-developer inline source/API/test/docs review**
@@ -173,7 +176,7 @@
 
 ## Status
 
-- **Current state:** RED confirmed; production implementation is next
+- **Current state:** GREEN targeted behavior confirmed; documentation and ABI are next
 - **Required checks:** pending; count after execution
 - **N/A:** no required implementation/verification item currently waived
 - **Blocked:** 0
