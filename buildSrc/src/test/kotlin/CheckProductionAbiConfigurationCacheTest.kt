@@ -66,16 +66,16 @@ class CheckProductionAbiConfigurationCacheTest {
 
     private fun assertCompleteProductionAbiReport(repositoryRoot: File) {
         val report = File(repositoryRoot, "build/abi/reports/production-abi.txt").readText()
-        assertContains(report, "modules=46/46")
-        assertContains(report, "baselines=46/46")
-        assertContains(report, "actualDumps=46/46")
+        assertContains(report, "modules=47/47")
+        assertContains(report, "baselines=47/47")
+        assertContains(report, "actualDumps=47/47")
         assertContains(report, "orphanBaselines=0")
         assertContains(report, "orphanActuals=0")
         assertContains(report, "emptyBaselines=0")
         assertContains(report, "emptyActualDumps=0")
         assertContains(report, "dependencyOnlyModules=0")
         assertContains(report, "bluetape4k-exposed-r2dbc-dao")
-        assertEquals(46, report.lineSequence().drop(8).filter(String::isNotBlank).count())
+        assertEquals(47, report.lineSequence().drop(8).filter(String::isNotBlank).count())
     }
 
     private fun findRepositoryRoot(): File {
