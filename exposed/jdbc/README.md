@@ -495,6 +495,52 @@ transaction {
 }
 ```
 
+### auditedUpdateByIdOptimistic — Audited optimistic update
+
+For a table that has both audit columns and a non-null version column, use
+`auditedUpdateByIdOptimistic` to guard the business update and the audit update
+with the same compare-and-set condition. The ID, expected version, business
+columns, `nextVersion`, `updatedBy`, and DB `CURRENT_TIMESTAMP` are emitted as
+one `UPDATE` statement.
+
+```kotlin
+object VersionedArticleTable : AuditableLongIdTable("versioned_articles") {
+    val title = varchar("title", 255)
+    val version = integer("version").default(0)
+}
+
+data class VersionedArticleRecord(
+    val id: Long = 0L,
+    val title: String,
+    override val version: Int,
+    override val createdBy: String = UserContext.DEFAULT_USERNAME,
+    override val createdAt: Instant? = null,
+    override val updatedBy: String? = null,
+    override val updatedAt: Instant? = null,
+) : VersionedRecord<Int>, Auditable
+
+transaction {
+    val loaded = repo.findById(articleId)
+    repo.auditedUpdateByIdOptimistic(
+        record = loaded,
+        versionColumn = VersionedArticleTable.version,
+        nextVersion = loaded.version + 1,
+        updatedBy = "editor",
+    ) {
+        it[VersionedArticleTable.title] = "Published"
+    }
+}
+```
+
+The record overload reads `expectedVersion` from `VersionedRecord.version`; the
+caller still provides the version column and next value. A stale record raises
+`OptimisticLockConflictException`, a missing ID raises
+`OptimisticLockMissingRowException`, and neither business nor audit columns are
+changed by a failed compare-and-set. The helper does not create, commit,
+rollback, or retry a transaction, so the caller owns the surrounding
+`transaction {}` boundary and any retry after reloading the record. Do not
+assign the version or audit columns from the callback.
+
 ### Complete example
 
 ```kotlin

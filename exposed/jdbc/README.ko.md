@@ -499,6 +499,50 @@ transaction {
 }
 ```
 
+### auditedUpdateByIdOptimistic — 감사 필드를 포함한 낙관적 갱신
+
+감사 컬럼과 non-null version 컬럼을 함께 사용하는 테이블은
+`auditedUpdateByIdOptimistic`으로 업무 필드와 감사 필드를 같은 compare-and-set
+조건으로 갱신합니다. ID, 기준 version, 업무 컬럼, `nextVersion`,
+`updatedBy`, DB `CURRENT_TIMESTAMP`가 하나의 `UPDATE` 문으로 실행됩니다.
+
+```kotlin
+object VersionedArticleTable : AuditableLongIdTable("versioned_articles") {
+    val title = varchar("title", 255)
+    val version = integer("version").default(0)
+}
+
+data class VersionedArticleRecord(
+    val id: Long = 0L,
+    val title: String,
+    override val version: Int,
+    override val createdBy: String = UserContext.DEFAULT_USERNAME,
+    override val createdAt: Instant? = null,
+    override val updatedBy: String? = null,
+    override val updatedAt: Instant? = null,
+) : VersionedRecord<Int>, Auditable
+
+transaction {
+    val loaded = repo.findById(articleId)
+    repo.auditedUpdateByIdOptimistic(
+        record = loaded,
+        versionColumn = VersionedArticleTable.version,
+        nextVersion = loaded.version + 1,
+        updatedBy = "editor",
+    ) {
+        it[VersionedArticleTable.title] = "Published"
+    }
+}
+```
+
+record overload는 `VersionedRecord.version`을 `expectedVersion`으로 사용하지만,
+version column과 다음 값은 호출자가 명시합니다. 오래된 record는
+`OptimisticLockConflictException`, 없는 ID는 `OptimisticLockMissingRowException`을
+발생시키며 compare-and-set 실패 시 업무 필드와 감사 필드는 변경되지 않습니다.
+helper는 transaction을 생성하거나 commit, rollback, retry하지 않으므로 호출자가
+주변 `transaction {}` 경계와 최신 record 재조회·retry를 소유합니다. callback에서는
+version·감사 컬럼을 직접 대입하지 않습니다.
+
 ### 전체 사용 예시
 
 ```kotlin

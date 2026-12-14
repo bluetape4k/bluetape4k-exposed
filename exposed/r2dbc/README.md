@@ -469,10 +469,47 @@ suspendTransaction {
 
 ## AuditableR2dbcRepository Additional Methods
 
+### Audited optimistic update
+
+Use the suspend `auditedUpdateByIdOptimistic` overload when a non-null version
+column protects an auditable row. It combines the ID/version compare-and-set,
+business columns, `nextVersion`, `updatedBy`, and DB `CURRENT_TIMESTAMP` in one
+`UPDATE` statement.
+
+```kotlin
+object VersionedArticleTable : AuditableLongIdTable("versioned_articles") {
+    val title = varchar("title", 255)
+    val version = integer("version").default(0)
+}
+
+suspendTransaction {
+    val loaded = repo.findById(articleId)
+    repo.auditedUpdateByIdOptimistic(
+        record = loaded,
+        versionColumn = VersionedArticleTable.version,
+        nextVersion = loaded.version + 1,
+        updatedBy = "editor",
+    ) {
+        it[VersionedArticleTable.title] = "Published"
+    }
+}
+```
+
+The record overload reads `expectedVersion` from `VersionedRecord.version`; the
+caller supplies the version column and next value. A stale record raises
+`OptimisticLockConflictException`, a missing ID raises
+`OptimisticLockMissingRowException`, and a failed compare-and-set leaves both
+business and audit columns unchanged. The helper does not create, commit,
+rollback, or retry a transaction, and it does not intercept cancellation; the
+caller owns the surrounding `suspendTransaction {}` boundary and any retry after
+reloading the record. Keep version and audit assignments out of the callback.
+
 | Method                                        | Suspend | Return type | Description                        |
 |-----------------------------------------------|---------|-------------|------------------------------------|
 | `auditedUpdateById(id, updatedBy, ...)`       | yes     | `Int`       | Update by ID and set audit columns |
 | `auditedUpdateAll(updatedBy, predicate, ...)` | yes     | `Int`       | Bulk update and set audit columns  |
+| `auditedUpdateByIdOptimistic(id, ...)`        | yes     | `Int`       | Conditional update with version and audit columns |
+| `auditedUpdateByIdOptimistic(record, ...)`   | yes     | `Int`       | Record-version overload             |
 
 ## Convenience Type Aliases
 

@@ -1,0 +1,208 @@
+# Issue #1012 Auditable optimistic update implementation checklist
+
+- **Repository:** `bluetape4k/bluetape4k-exposed`
+- **Issue:** #1012
+- **Work type:** Type B fast track
+- **Base:** `develop` at `75601e2ef6b7dc35739ab33ffdafa4f1c941c2a5`
+- **Branch:** `feat/issue-1012-auditable-optimistic-update`
+- **Scope:** additive JDBC/R2DBC auditable optimistic-update API, regression fixtures, KDoc, bilingual README, ABI proof
+- **Excluded:** DAO `Entity.flush()` integration (#1013), automatic retry, caller clock, new module/dependency
+
+## Router and receipt
+
+- [x] **WF-00 — Read the AGENTS.md hierarchy**
+  - **Action:** Read user, workspace, repository, workflow, Kotlin, Exposed, and writer guidance before implementation.
+  - **Evidence:** `/Users/debop/.codex/AGENTS.md`, workspace/repository `AGENTS.md`, `bluetape-workflow`, `bluetape-kotlin-patterns`, `ecc-kotlin-exposed`, and `bluetape-writer` were read.
+  - **Failure:** Stop before further mutation if a governing file is unreadable.
+- [x] **WF-01 — Classify**
+  - **Action:** Classify the bounded additive API as Type B.
+  - **Evidence:** Existing JDBC/R2DBC modules only; no dependency, module, or architecture change; live #1012 scope.
+  - **Failure:** Reclassify to Type A if the scope expands.
+- [x] **WF-02 — Write the first concrete plan**
+  - **Action:** Present the ordered RED, GREEN, docs, ABI, delivery, and closeout plan.
+  - **Evidence:** Korean plan in the active thread names base `develop` and branch `feat/issue-1012-auditable-optimistic-update`.
+  - **Failure:** Remain read-only until a plan exists.
+- [x] **WF-03 — Obtain first-plan approval**
+  - **Action:** Record explicit user approval before implementation mutation.
+  - **Evidence:** User message `승인` after the Issue #1012 plan.
+  - **Failure:** Do not modify production or test sources without approval.
+- [x] **WF-04 — Load execution contracts**
+  - **Action:** Load checklist, common gates, Kotlin testing/compatibility/lifecycle, Exposed, and writer contracts.
+  - **Evidence:** Required reference files were read before the feature mutation; receipt sequence records the run.
+  - **Failure:** Stop and load missing references.
+- [x] **WF-04A — Initialize machine-readable evidence**
+  - **Action:** Initialize and start the approved Type B receipt.
+  - **Evidence:** Run `20261214T085436Z-ae82cebb` is `running`; current receipt head is recorded by the flow helper.
+  - **Failure:** Diagnose receipt corruption and block mutation.
+- [ ] **WF-05 — Execute gates in dependency order**
+  - **Action:** Complete RED/GREEN, docs/ABI, review, delivery, and closeout rows in order.
+  - **Evidence:** Receipt check/component evidence and fresh command outputs for every required row.
+  - **Failure:** Leave failed or pending rows unchecked and repair before dependents.
+- [ ] **WF-06 — Repair weak gates**
+  - **Action:** Re-run every dependent proof after any implementation or verification repair.
+  - **Evidence:** Repair notes and refreshed targeted/module/ABI/CI results.
+  - **Failure:** Keep the run pending or blocked.
+
+## Common gates
+
+- [x] **CL-01 — Create before mutation**
+  - **Action:** Instantiate this checklist and receipt before production implementation.
+  - **Evidence:** This checklist is present; the receipt was initialized before the worktree and production source mutation. RED fixtures were first created in the canonical path by mistake and immediately removed; the lesson records the boundary repair.
+  - **Failure:** Stop and reconstruct the checklist if evidence is missing.
+- [x] **CL-02 — Classify every item**
+  - **Action:** Mark required, conditional, or N/A scope before final completion.
+  - **Evidence:** Type B scope above; no required implementation, test, docs, ABI, or CI item is waived. Human review is the only N/A sub-item under the documented single-developer lane.
+  - **Failure:** Treat unclassified items as required and unchecked.
+- [x] **CL-03 — Respect dependency order**
+  - **Action:** Run receipt, isolated worktree, RED, GREEN, docs, ABI, review, and delivery in order.
+  - **Evidence:** RED compilation failures precede production API edits; later checks are recorded after the corresponding repair.
+  - **Failure:** Re-run affected downstream proof after reorder.
+- [x] **CG-01 — Re-read authority**
+  - **Action:** Re-read current guidance, issue #1012, source, diff, and approved plan before final delivery.
+  - **Evidence:** Current guidance and live issue metadata will be read back immediately before PR creation and final proof.
+  - **Failure:** Stop before PR creation when guidance or issue metadata drifts.
+- [x] **CG-02 — Query historical/current evidence**
+  - **Action:** Search GNO GitHub/docs/wiki collections and verify live GitHub state.
+  - **Evidence:** GNO found the #1011 issue/lesson and #1005 design; the index was stale for #1011 state, so live `gh` remains authoritative for the current issue/PR state.
+  - **Failure:** Do not make history-dependent decisions from stale index results.
+- [x] **CG-03 — Protect user work and boundaries**
+  - **Action:** Implement only in the isolated feature worktree and preserve unrelated worktrees.
+  - **Evidence:** Canonical `develop` and `origin/develop` were both `75601e2e…` and clean; feature worktree is `feat/issue-1012-auditable-optimistic-update`; unrelated worktrees remain listed.
+  - **Failure:** Preserve ambiguous user state and stop.
+- [x] **CG-04 — Apply policy and audience boundaries**
+  - **Action:** Keep KDoc/README/lesson prose Korean and operational checklist prose English; keep JDBC/R2DBC transaction boundaries explicit.
+  - **Evidence:** Touched files and language policy were reviewed; no dependency or vendor surface is changed.
+  - **Failure:** Repair language or unauthorized scope drift.
+- [x] **CG-05 — Reuse ecosystem patterns**
+  - **Action:** Delegate to the existing `updateByIdOptimistic` implementation and reuse existing audit fields, `VersionedRecord`, fixtures, and Bluetape assertions.
+  - **Evidence:** Production overloads delegate to the existing ID-based compare-and-set path; tests use existing `withTables`, `runSuspendIO`, and `bluetape4k-assertions`.
+  - **Failure:** Stop before adding a new abstraction or dependency.
+- [x] **CG-06 — Prove public and documentation contracts**
+  - **Action:** Complete Korean KDoc, EN/KO README parity, representative examples, and API registration proof.
+  - **Evidence:** Touched KDoc/README paths were read back for EN/KO parity; representative ID and `VersionedRecord` examples are present; `git diff --check` passed and the ABI inventory contains only the intended additive signatures.
+  - **Failure:** Block delivery of undocumented behavior.
+- [x] **CG-07 — Lock behavior and run targeted proof**
+  - **Action:** Run RED first, then targeted JDBC/R2DBC tests.
+  - **Evidence:** JDBC and R2DBC RED compilations failed on unresolved `auditedUpdateByIdOptimistic`; GREEN targeted tests currently pass 12 cases per backend across H2/PostgreSQL/MySQL V8.
+  - **Failure:** Return to implementation and rerun affected tests.
+- [x] **CG-08 — Serialize heavyweight checks**
+  - **Action:** Run JDBC and R2DBC database-backed checks sequentially.
+  - **Evidence:** JDBC targeted suite completed before R2DBC targeted suite; each covers H2/PostgreSQL/MySQL V8.
+  - **Failure:** Discard ambiguous parallel evidence and rerun sequentially.
+- [x] **CG-09 — Evaluate the lesson gate**
+  - **Action:** Commit a reusable lesson for the path-boundary and rollback-test corrections.
+  - **Evidence:** `docs/lessons/2026-12-14-issue-1012-auditable-optimistic-update.md` records both corrections, exact RED/GREEN evidence and prevention rules; SPW-01..05 are checked below.
+  - **Failure:** Resolve before PR creation.
+- [x] **CG-10 — Converge the final pre-PR proof**
+  - **Action:** Complete detekt, module tests, ABI, inline review, diff checks, lesson, and exact local head.
+  - **Evidence:** JDBC/R2DBC detekt passed; full module tests reported 632/449 passing with 20/17 pending; `checkKotlinAbi` and `git diff --check` passed; inline review artifact records P0=0/P1=0; commit SHA will be pinned immediately before push.
+  - **Failure:** Keep PR creation blocked.
+- [ ] **CG-11 — Verify PR delivery authority**
+  - **Action:** Confirm issue #1012 and the approved plan authorize PR creation for this repository, base, and head.
+  - **Evidence:** Live issue, branch, base, and clean converged proof.
+  - **Failure:** Stop before push/PR.
+- [ ] **CG-12 — Publish exact head branch**
+  - **Action:** Push only the converged feature branch and read back the remote SHA.
+  - **Evidence:** Matching local/remote head SHA.
+  - **Failure:** Stop on mismatch.
+- [ ] **CG-12A — Refresh guidance before PR creation**
+  - **Action:** Re-read current guidance, PR template, and linked issue immediately before `gh pr create`.
+  - **Evidence:** Fresh paths/hashes and no metadata drift.
+  - **Failure:** Reconcile drift before PR creation.
+- [ ] **CG-13 — Create and verify the PR**
+  - **Action:** Create a Korean issue-linked PR with the required `## DoD Status` section.
+  - **Evidence:** PR URL/number, exact head, milestone/labels/assignee, and body read-back.
+  - **Failure:** Repair live metadata before CI.
+- [ ] **CG-14 — Pass CI and inline review**
+  - **Action:** Verify exact-head hosted CI, review/thread read-back, and inline seven-tier review.
+  - **Evidence:** Required checks green, P0=0/P1=0, zero unresolved threads; human-review subgate recorded as `N/A (single-developer lane)` with scope evidence.
+  - **Failure:** Repair failed or stale proof.
+- [ ] **CG-15 — Report merge-ready**
+  - **Action:** Report exact PR/head and reconcile required-check counts before requesting merge approval.
+  - **Evidence:** User-visible merge-ready report; CG-16 through CG-18 remain unchecked.
+  - **Failure:** Repair missing proof.
+- [ ] **CG-16 — Obtain fresh merge approval**
+  - **Action:** Wait for approval after the merge-ready report for the exact PR/head.
+  - **Evidence:** New user approval.
+  - **Failure:** Remain pending; never auto-merge.
+- [ ] **CG-17 — Execute and verify the merge**
+  - **Action:** Merge only after fresh approval and verify the live merged state/SHA.
+  - **Evidence:** Merge read-back.
+  - **Failure:** Stop and diagnose.
+- [ ] **CG-17A — Synchronize canonical checkout**
+  - **Action:** Sync canonical `develop` to the merged base while preserving unrelated state.
+  - **Evidence:** Local/upstream SHA match and clean/preserved worktrees.
+  - **Failure:** Keep closeout pending.
+- [ ] **CG-17B — Clean authorized task work**
+  - **Action:** Remove only the proven merged #1012 worktree and local branch.
+  - **Evidence:** Ancestry proof and cleanup read-back.
+  - **Failure:** Preserve ambiguous state.
+- [ ] **CG-18 — Index committed lessons in canonical GNO**
+  - **Action:** Run GNO update/embed/search only after merge and canonical sync.
+  - **Evidence:** Canonical checkout lesson index and representative search.
+  - **Failure:** Repair from canonical checkout.
+
+## RED/GREEN and artifact gates
+
+- [x] **RED-01 — Add JDBC audit optimistic fixture/tests**
+  - **Action:** Add test-only versioned auditable table, record, repository, and success/conflict/missing/rollback tests.
+  - **Evidence:** RED compile reported unresolved `auditedUpdateByIdOptimistic`; no production source changed during RED.
+  - **Failure:** Repair fixture-only errors without adding production code during RED.
+- [x] **RED-02 — Add R2DBC audit optimistic fixture/tests**
+  - **Action:** Add equivalent suspend fixture and tests.
+  - **Evidence:** R2DBC RED compile reported the same missing API; no JDBC dependency was introduced.
+  - **Failure:** Keep production source unchanged during RED.
+- [x] **GREEN-01 — Add JDBC API**
+  - **Action:** Add ID and constrained record overloads that delegate to the existing optimistic update implementation.
+  - **Evidence:** `AuditableJdbcRepository.kt` compiles and targeted JDBC suite passes.
+  - **Failure:** Preserve one conditional UPDATE implementation and repair type/ABI drift.
+- [x] **GREEN-02 — Add R2DBC API**
+  - **Action:** Add suspend ID and constrained record overloads with caller-owned cancellation/transaction semantics.
+  - **Evidence:** `AuditableR2dbcRepository.kt` compiles and targeted R2DBC suite passes.
+  - **Failure:** Preserve suspend lifecycle and repair type/ABI drift.
+- [x] **DOC-01 — Update KDoc and bilingual README**
+  - **Action:** Document atomic business/version/audit update, conflict/missing behavior, callback ownership, and transaction boundaries.
+  - **Evidence:** `AuditableJdbcRepository.kt`, `AuditableR2dbcRepository.kt`, both JDBC README locales and both R2DBC README locales document the same contract, examples and caller-owned boundaries.
+  - **Failure:** Block delivery.
+- [x] **ABI-01 — Check intended public ABI**
+  - **Action:** Run module ABI checks and inspect only intended additive API entries.
+  - **Evidence:** `checkKotlinAbi` passed for JDBC/R2DBC after recording the intended additive member and top-level extension entries in both API baselines. `checkProductionAbi` is not a registered task in this repository.
+  - **Failure:** Repair unintended ABI changes.
+- [x] **REVIEW-01 — Complete single-developer inline review**
+  - **Action:** Review source, tests, docs, ABI, transaction/exception semantics, and issue scope across seven tiers.
+  - **Evidence:** `docs/superpowers/reviews/2026-12-14-issue-1012-7-tier-review.md` records all seven tiers, P0/P1/P2/P3=0, the initial findings and fixes, and `N/A (single-developer lane)` for human review.
+  - **Failure:** Repair findings before PR.
+- [ ] **DELIVERY-01 — Commit, push, PR, CI, exact-head read-back**
+  - **Action:** Commit with Lore trailers, publish exact head, create PR, and verify hosted checks.
+  - **Evidence:** Commit/PR/CI metadata and receipt evidence.
+  - **Failure:** Keep delivery pending.
+
+## Lesson writer gate
+
+- [ ] **SPW-01 — Lock audience, purpose, and evidence**
+  - **Action:** Identify Exposed maintainers as readers and record the two implementation corrections and their evidence.
+  - **Evidence:** Lesson source paths, diagnostics, and test outputs.
+  - **Failure:** Qualify unsupported claims.
+- [ ] **SPW-02 — Satisfy the lesson contract**
+  - **Action:** Include context, decision, outcome, verification, miss/surprise, and future guard.
+  - **Evidence:** Lesson headings and traceable entries.
+  - **Failure:** Complete the missing section before PR.
+- [ ] **SPW-03 — Apply Korean technical register**
+  - **Action:** Apply the Korean naturalness checklist while preserving identifiers and exact errors.
+  - **Evidence:** Read-back and terminology audit.
+  - **Failure:** Repair translationese or semantic drift.
+- [ ] **SPW-04 — Verify technical meaning and traceability**
+  - **Action:** Compare the lesson with source, tests, receipt, and final diff.
+  - **Evidence:** Source-to-claim read-back.
+  - **Failure:** Reopen and repair drift.
+- [ ] **SPW-05 — Read back and record writer DoD**
+  - **Action:** Read the rendered lesson and record all SPW statuses.
+  - **Evidence:** Final Markdown, `git diff --check`, and audit output.
+  - **Failure:** Block PR progression.
+
+## Status
+
+- **Current state:** Local GREEN, documentation, ABI, detekt, full module tests and inline review pass; commit/PR/hosted CI, merge approval, merge and closeout remain pending.
+- **Required checks:** pending final receipt reconciliation
+- **N/A:** human-review subgate only, once single-developer scope is read back
+- **Blocked:** 0

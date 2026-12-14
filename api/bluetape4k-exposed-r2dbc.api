@@ -133,6 +133,8 @@ public abstract interface class io/bluetape4k/exposed/r2dbc/repository/Auditable
 	public static synthetic fun auditedUpdateAll$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun auditedUpdateById (Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun auditedUpdateById$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun auditedUpdateByIdOptimistic (Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun auditedUpdateByIdOptimistic$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getTable ()Lio/bluetape4k/exposed/core/auditable/AuditableIdTable;
 	public synthetic fun getTable ()Lorg/jetbrains/exposed/v1/core/dao/id/IdTable;
 }
@@ -142,6 +144,8 @@ public final class io/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcReposito
 	public static synthetic fun auditedUpdateAll$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun auditedUpdateById$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun auditedUpdateByIdOptimistic$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -180,12 +184,18 @@ public final class io/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcReposito
 	public static fun updateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Ljava/lang/Object;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class io/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepositoryKt {
+	public static final fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Lio/bluetape4k/exposed/core/repository/VersionedRecord;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun auditedUpdateByIdOptimistic$default (Lio/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository;Lio/bluetape4k/exposed/core/repository/VersionedRecord;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public abstract interface class io/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository : io/bluetape4k/exposed/r2dbc/repository/AuditableR2dbcRepository {
 }
 
 public final class io/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository$DefaultImpls {
 	public static fun auditedUpdateAll (Lio/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository;ILjava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository;ILorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/IntAuditableR2dbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -509,6 +519,7 @@ public abstract interface class io/bluetape4k/exposed/r2dbc/repository/LongAudit
 public final class io/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository$DefaultImpls {
 	public static fun auditedUpdateAll (Lio/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository;JLjava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository;JLorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/LongAuditableR2dbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -939,6 +950,7 @@ public abstract interface class io/bluetape4k/exposed/r2dbc/repository/UUIDAudit
 public final class io/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository$DefaultImpls {
 	public static fun auditedUpdateAll (Lio/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun auditedUpdateById (Lio/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository;Ljava/util/UUID;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun auditedUpdateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository;Ljava/util/UUID;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository;Ljava/lang/Iterable;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository;Ljava/lang/Iterable;ZZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun batchInsert (Lio/bluetape4k/exposed/r2dbc/repository/UUIDAuditableR2dbcRepository;Lkotlin/sequences/Sequence;ZZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
