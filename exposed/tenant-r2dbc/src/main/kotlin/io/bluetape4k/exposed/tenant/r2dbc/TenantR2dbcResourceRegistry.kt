@@ -4,15 +4,22 @@ package io.bluetape4k.exposed.tenant.r2dbc
 
 import io.bluetape4k.r2dbc.pool.R2dbcConnectionFactoryRegistry
 import io.r2dbc.spi.ConnectionFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.reactive.awaitFirstOrNull
 import kotlinx.coroutines.withContext
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.LinkedHashMap
 import java.util.LinkedHashSet
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 import org.jetbrains.exposed.v1.core.ExperimentalKeywordApi
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
@@ -37,7 +44,11 @@ public class TenantR2dbcResourceRegistry<K: Any> private constructor(
     /** 생성 시점에 복사한 tenant key의 변경 불가능한 insertion-order view입니다. */
     public val configuredTenants: Set<K> = configuredTenants
 
-    private val closeSignal = AtomicReference<Mono<Void>?>(null)
+    private val state = AtomicReference<CloseState>(CloseState.Open)
+    private val terminalFailure = AtomicReference<Throwable?>(null)
+    private val fatalCloseSignal: Mono<Void> = Mono.error<Void>(
+        IllegalStateException(FATAL_CLOSE_MESSAGE),
+    ).cache()
 
     /**
      * 열린 registry에서 tenant의 resource를 정확히 조회합니다.
@@ -57,35 +68,97 @@ public class TenantR2dbcResourceRegistry<K: Any> private constructor(
      * 등록한 Exposed database manager를 해제하고, owned 경로라면 입력 registry도 종료합니다.
      * 동시 호출은 동일한 cached Reactor signal을 공유합니다.
      */
+    @Suppress("ReturnCount")
     public override fun close(): Mono<Void> {
-        closeSignal.get()?.let { return it }
+        while (true) {
+            when (val observed = state.get()) {
+                CloseState.Open -> {
+                    lateinit var signal: Mono<Void>
+                    lateinit var closing: CloseState.Closing
+                    signal = Mono.defer { closeResources() }
+                        .doOnSuccess {
+                            state.compareAndSet(closing, CloseState.ClosedSuccess(signal))
+                        }
+                        .doOnError { failure ->
+                            terminalFailure.compareAndSet(null, failure)
+                            state.compareAndSet(
+                                closing,
+                                if (failure.isFatal()) {
+                                    CloseState.ClosedFatal
+                                } else {
+                                    CloseState.ClosedFailure(signal)
+                                },
+                            )
+                        }
+                        .cache()
+                    closing = CloseState.Closing(signal)
+                    if (state.compareAndSet(observed, closing)) return signal
+                }
 
-        val signal = Mono.defer { closeResources() }.cache()
-        return if (closeSignal.compareAndSet(null, signal)) {
-            signal
-        } else {
-            closeSignal.get() ?: signal
+                is CloseState.Closing -> return observed.signal
+                is CloseState.ClosedSuccess -> return observed.signal
+                is CloseState.ClosedFailure -> return observed.signal
+                CloseState.ClosedFatal -> return fatalCloseSignal
+            }
         }
     }
 
-    /** [close] signal이 완료될 때까지 coroutine에서 기다립니다. */
-    public suspend fun closeSuspending(): Unit = withContext(NonCancellable) {
-        check(close().awaitFirstOrNull() == null)
+    /**
+     * [close] signal이 완료될 때까지 coroutine에서 기다립니다.
+     *
+     * 호출자가 이미 취소되었거나 정리 중 취소되면 정리는 [NonCancellable] 경계에서 계속하고,
+     * 호출자의 [CancellationException]을 primary로 재전파하며 cleanup failure는 suppressed로 보존합니다.
+     */
+    public suspend fun closeSuspending() {
+        val callerContext = currentCoroutineContext()
+        val callerJob = callerContext[Job]
+        val callerCancellation = AtomicReference<CancellationException?>(null)
+        runCatching { callerContext.ensureActive() }
+            .exceptionOrNull()
+            ?.let { failure -> if (failure is CancellationException) callerCancellation.set(failure) }
+        val cancellationHandle = callerJob?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) {
+                callerCancellation.compareAndSet(null, cause)
+            }
+        }
+
+        try {
+            val signal = close()
+            if (callerCancellation.get() != null) {
+                withContext(NonCancellable) {
+                    signal.onErrorResume { failure ->
+                        val cancellation = callerCancellation.get()
+                        if (cancellation == null) {
+                            Mono.error<Void>(failure)
+                        } else {
+                            addSuppressedSafely(cancellation, terminalFailure.get() ?: failure)
+                            Mono.empty()
+                        }
+                    }.awaitFirstOrNull()
+                }
+                callerContext.ensureActive()
+            } else {
+                awaitCloseSignal(signal, callerContext, callerCancellation, terminalFailure)
+                callerContext.ensureActive()
+            }
+        } finally {
+            cancellationHandle?.dispose()
+        }
     }
 
     private fun checkOpen() {
-        check(closeSignal.get() == null) { CLOSED_MESSAGE }
+        check(state.get() is CloseState.Open) { CLOSED_MESSAGE }
     }
 
     private fun closeResources(): Mono<Void> {
-        val failures = ArrayList<Throwable>()
+        val failures = FailureAccumulator()
         val unregister = Flux.fromIterable(resources.values.toList().asReversed())
             .concatMap { resource ->
                 Mono.defer<Void> {
                     try {
                         TransactionManager.closeAndUnregister(resource.database)
                     } catch (failure: Throwable) {
-                        failures += failure
+                        failures.record(failure)
                     }
                     Mono.empty()
                 }
@@ -93,9 +166,9 @@ public class TenantR2dbcResourceRegistry<K: Any> private constructor(
             .then()
 
         val sharedRegistryClose = if (ownsConnectionFactories) {
-            connectionFactories.close()
+            Mono.defer { connectionFactories.close() }
                 .onErrorResume { failure ->
-                    failures += failure
+                    failures.record(failure)
                     Mono.empty()
                 }
         } else {
@@ -105,14 +178,11 @@ public class TenantR2dbcResourceRegistry<K: Any> private constructor(
         return unregister
             .then(sharedRegistryClose)
             .then(Mono.defer {
-                val primary = failures.firstOrNull()
+                val primary = failures.finish()
                 if (primary == null) {
-                    Mono.empty()
+                    Mono.empty<Void>()
                 } else {
-                    failures.drop(1).forEach { failure ->
-                        if (failure !== primary) primary.addSuppressed(failure)
-                    }
-                    Mono.error(primary)
+                    Mono.error<Void>(primary)
                 }
             })
     }
@@ -206,6 +276,99 @@ private data class DefaultTenantR2dbcResource(
     override val database: R2dbcDatabase,
 ): TenantR2dbcResource
 
+private sealed interface CloseState {
+    data object Open: CloseState
+
+    data class Closing(val signal: Mono<Void>): CloseState
+
+    data class ClosedSuccess(val signal: Mono<Void>): CloseState
+
+    data class ClosedFailure(val signal: Mono<Void>): CloseState
+
+    data object ClosedFatal: CloseState
+}
+
+private class FailureAccumulator {
+    private val failures = ArrayList<Throwable>()
+    private val identities = IdentityHashMap<Throwable, Unit>()
+    private var primary: Throwable? = null
+
+    fun record(failure: Throwable) {
+        if (identities.put(failure, Unit) != null) return
+        failures += failure
+        val current = primary
+        if (current == null || (!current.isFatal() && failure.isFatal())) {
+            primary = failure
+        }
+    }
+
+    fun finish(): Throwable? {
+        val selected = primary ?: return null
+        val suppressedIdentities = IdentityHashMap<Throwable, Unit>(selected.suppressed.size + failures.size)
+        selected.suppressed.forEach { suppressedIdentities[it] = Unit }
+        failures.forEach { failure ->
+            if (failure !== selected && suppressedIdentities.put(failure, Unit) == null) {
+                selected.addSuppressed(failure)
+            }
+        }
+        return selected
+    }
+}
+
+private fun Throwable.isFatal(): Boolean = this is Error
+
+private fun addSuppressedSafely(primary: Throwable, failure: Throwable) {
+    if (primary === failure || primary.suppressed.any { it === failure }) return
+    primary.addSuppressed(failure)
+}
+
+/** Reactor close subscription이 caller cancellation으로 중단되지 않도록 수동으로 completion을 관찰합니다. */
+private suspend fun awaitCloseSignal(
+    signal: Mono<Void>,
+    callerContext: kotlin.coroutines.CoroutineContext,
+    callerCancellation: AtomicReference<CancellationException?>,
+    terminalFailure: AtomicReference<Throwable?>,
+) {
+    suspendCoroutineUninterceptedOrReturn<Unit> { continuation ->
+        var synchronous = true
+        var completed = false
+        var synchronousFailure: Throwable? = null
+        signal.subscribe(
+            {},
+            { failure ->
+                val cancellation = callerCancellation.get()
+                    ?: if (callerContext[Job]?.isActive == false) {
+                        runCatching { callerContext.ensureActive() }
+                            .exceptionOrNull() as? CancellationException
+                    } else {
+                        null
+                    }
+                if (cancellation != null) {
+                    callerCancellation.compareAndSet(null, cancellation)
+                }
+                if (cancellation != null) {
+                    addSuppressedSafely(cancellation, terminalFailure.get() ?: failure)
+                }
+                val terminal = cancellation ?: failure
+                if (synchronous) {
+                    synchronousFailure = terminal
+                } else {
+                    continuation.resumeWith(Result.failure(terminal))
+                }
+            },
+            {
+                completed = true
+                if (!synchronous) {
+                    continuation.resumeWith(Result.success(Unit))
+                }
+            },
+        )
+        synchronous = false
+        synchronousFailure?.let { throw it }
+        if (completed) Unit else COROUTINE_SUSPENDED
+    }
+}
+
 @OptIn(ExperimentalKeywordApi::class)
 private fun R2dbcDatabaseConfig.toBuilder(): R2dbcDatabaseConfig.Builder = R2dbcDatabaseConfig.Builder().apply {
     connectionFactoryOptions = this@toBuilder.connectionFactoryOptions
@@ -231,3 +394,4 @@ private fun R2dbcDatabaseConfig.toBuilder(): R2dbcDatabaseConfig.Builder = R2dbc
 }
 
 private const val CLOSED_MESSAGE = "Tenant R2DBC resource registry is closed."
+private const val FATAL_CLOSE_MESSAGE = "Tenant R2DBC resource registry closed after a fatal cleanup failure."
