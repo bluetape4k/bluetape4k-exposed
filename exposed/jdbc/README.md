@@ -57,6 +57,34 @@ transaction {
 }
 ```
 
+When the repository already works with a record, the `VersionedRecord` contract
+overload reuses the record's loaded version as `expectedVersion`. The repository
+still owns `extractId`; the contract only supplies the read version, and the
+caller must provide the version column and the next value explicitly.
+
+```kotlin
+data class VersionedUser(
+    val id: Long,
+    override val version: Int,
+    val name: String,
+) : VersionedRecord<Int>
+
+transaction {
+    userRepository.updateByIdOptimistic(
+        record = loadedUser,
+        versionColumn = VersionedUserTable.version,
+        nextVersion = loadedUser.version + 1,
+    ) {
+        it[VersionedUserTable.name] = "Alice"
+    }
+}
+```
+
+This overload is a top-level extension and does not mutate the record or infer
+`nextVersion`. The caller still owns the surrounding transaction, rollback, and
+any retry after reloading the record. The existing ID-based overload remains
+available when the caller already has an explicit `expectedVersion`.
+
 | Outcome | Contract |
 |---|---|
 | Success | Returns the affected row count (normally `1`) and stores `nextVersion`. |

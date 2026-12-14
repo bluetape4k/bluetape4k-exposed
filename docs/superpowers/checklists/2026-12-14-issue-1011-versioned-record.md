@@ -77,9 +77,9 @@
   - **Action:** Reuse existing `updateByIdOptimistic`, `OptimisticLockException`, fixtures, `bluetape4k-assertions`, and README structure.
   - **Evidence:** Current JDBC/R2DBC source and tests inspected; no new dependency planned.
   - **Failure:** Stop before introducing a new abstraction or dependency.
-- [ ] **CG-06 — Prove public and documentation contracts**
+- [x] **CG-06 — Prove public and documentation contracts**
   - **Action:** Add Korean KDoc, EN/KO README examples, and consumer-style tests for the new overload.
-  - **Evidence:** Changed paths, parity review, and fresh diff inspection.
+  - **Evidence:** `VersionedRecord` and JDBC/R2DBC overload KDoc, four bilingual README examples, and core/JDBC/R2DBC consumer-style tests are present; `git diff --check` passes.
   - **Failure:** Block delivery of undocumented public behavior.
 - [ ] **CG-07 — Lock behavior and run targeted proof**
   - **Action:** Write RED tests first, then run targeted compile/test and module validation.
@@ -89,9 +89,9 @@
   - **Action:** Run DB/Testcontainers-backed checks sequentially by module and dialect.
   - **Evidence:** Command order and results; H2 first, external DB only when available.
   - **Failure:** Discard ambiguous parallel evidence and rerun sequentially.
-- [ ] **CG-09 — Evaluate the lesson gate**
+- [x] **CG-09 — Evaluate the lesson gate**
   - **Action:** Decide whether a novel reusable lesson is required after RED/GREEN and review.
-  - **Evidence:** Lesson path/commit or concrete N/A rationale in final checklist.
+  - **Evidence:** `docs/lessons/2026-12-14-issue-1011-versioned-record.md` records the Kotlin generic-bound compiler failure, extension-based repair, verification, and prevention rules.
   - **Failure:** Resolve before PR creation.
 - [ ] **CG-10 — Converge final pre-PR proof**
   - **Action:** Complete Kotlin final checklist, inline review, clean diff, and exact local head.
@@ -168,15 +168,31 @@
 - [x] **GREEN-02 — Implement JDBC/R2DBC overloads by delegation**
   - **Evidence:** Public constrained extensions in `JdbcRepository.kt` and `R2dbcRepository.kt`; existing ID overload remains the single update implementation.
 - [x] **GREEN-03 — Run targeted and module tests**
-  - **Evidence:** JDBC 31/31 and R2DBC 32/32 across H2, PostgreSQL, and MySQL V8; core 1/1.
-- [ ] **DOC-01 — Update KDoc and EN/KO README parity**
-- [ ] **ABI-01 — Update/check core/JDBC/R2DBC ABI only for intended additions**
-- [ ] **REVIEW-01 — Complete single-developer inline source/API/test/docs review**
+  - **Evidence:** Targeted core 1/1, JDBC 31/31, and R2DBC 32/32 across H2, PostgreSQL, and MySQL V8; full core 324 passing/5 pending, JDBC 620/20 pending, and R2DBC 437/17 pending; affected detekt tasks pass.
+- [x] **DOC-01 — Update KDoc and EN/KO README parity**
+  - **Evidence:** JDBC/R2DBC EN/KO README sections document the record overload, explicit `nextVersion`, repository-owned `extractId`, and caller-owned transaction/rollback/retry/cancellation boundaries.
+- [x] **ABI-01 — Update/check core/JDBC/R2DBC ABI only for intended additions**
+  - **Evidence:** `api/bluetape4k-exposed-core.api`, `api/bluetape4k-exposed-jdbc.api`, and `api/bluetape4k-exposed-r2dbc.api` contain only the intended interface/extensions; `checkKotlinAbi` and `checkProductionAbi` pass.
+- [x] **REVIEW-01 — Complete single-developer inline source/API/test/docs review**
+  - **Evidence:** Inline seven-tier pass over core contract, JDBC/R2DBC constrained extensions, fixtures/tests, EN/KO README, ABI diff, transaction/exception boundaries, and history/scope; P0=0, P1=0. Human review is `N/A (single-developer lane)` under repository policy.
 - [ ] **DELIVERY-01 — Commit, push, PR, CI, exact-head read-back**
+
+## Lesson writer gate
+
+- [x] **SPW-01 — Lock audience, purpose, and evidence**
+  - **Evidence:** Korean maintainer-facing lesson; source paths, compiler diagnostic, test counts, ABI commands, and current PR/merge boundary are identified.
+- [x] **SPW-02 — Satisfy the lesson contract**
+  - **Evidence:** The lesson includes context, discovery/repair, decision, verification, missed assumption, prevention rules, and DoD status.
+- [x] **SPW-03 — Apply Korean technical register**
+  - **Evidence:** Korean naturalness checklist read; technical identifiers and exact compiler diagnostic preserved; no promotional or vague claims.
+- [x] **SPW-04 — Verify technical meaning and traceability**
+  - **Evidence:** Claims match the implemented source, fresh test/ABI output, and README changes.
+- [x] **SPW-05 — Read back and record writer DoD**
+  - **Evidence:** Final Markdown read-back and `audit-korean-terms.mjs --json` returned zero findings for the lesson and changed Korean README files.
 
 ## Status
 
-- **Current state:** GREEN targeted behavior confirmed; documentation and ABI are next
+- **Current state:** Targeted/full tests, detekt, bilingual documentation, and ABI verification confirmed; lesson/review and delivery are next
 - **Required checks:** pending; count after execution
 - **N/A:** no required implementation/verification item currently waived
 - **Blocked:** 0

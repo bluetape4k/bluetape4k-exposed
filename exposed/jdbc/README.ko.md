@@ -61,10 +61,38 @@ transaction {
 }
 ```
 
+Repository가 이미 레코드를 사용한다면 `VersionedRecord` 계약 overload가
+레코드에서 읽은 version을 `expectedVersion`으로 사용합니다. 기본 키 추출은
+계속 repository의 `extractId`가 담당합니다. 이 계약은 읽은 version만
+제공하며, 호출자가 version column과 다음 값을 명시해야 합니다.
+
+```kotlin
+data class VersionedUser(
+    val id: Long,
+    override val version: Int,
+    val name: String,
+) : VersionedRecord<Int>
+
+transaction {
+    userRepository.updateByIdOptimistic(
+        record = loadedUser,
+        versionColumn = VersionedUserTable.version,
+        nextVersion = loadedUser.version + 1,
+    ) {
+        it[VersionedUserTable.name] = "Alice"
+    }
+}
+```
+
+이 overload는 top-level extension이며 레코드를 변경하거나 `nextVersion`을
+추론하지 않습니다. 주변 transaction, rollback과 레코드를 다시 읽은 뒤의
+명시적 retry는 호출자가 소유합니다. 이미 `expectedVersion`을 직접 가진
+호출자는 기존 ID 기반 overload를 계속 사용할 수 있습니다.
+
 | 결과 | 계약 |
 |---|---|
 | 성공 | 영향을 받은 행 수(일반적으로 `1`)를 반환하고 `nextVersion`을 저장합니다. |
-| `OptimisticLockConflictException` | ID는 있지만 version이 `expectedVersion`과 다릅니다. MySQL은 `SELECT FOR UPDATE`로 transaction snapshot이 아닌 현재 version을 읽고, 호출자가 transaction을 끝낼 때까지 행 lock을 유지합니다. 다른 dialect는 호출 transaction의 isolation level을 따릅니다. |
+| `OptimisticLockConflictException` | ID는 있지만 version이 `expectedVersion`과 다릅니다. MySQL은 `SELECT FOR UPDATE`로 transaction에 고정된 조회 결과가 아닌 현재 version을 읽고, 호출자가 transaction을 끝낼 때까지 행 lock을 유지합니다. 다른 dialect는 호출 transaction의 isolation level을 따릅니다. |
 | `OptimisticLockMissingRowException` | 현재 transaction에 해당 ID가 없습니다. |
 | 잘못된 입력 | `nextVersion <= expectedVersion`이면 SQL 전에 `IllegalArgumentException`이 발생합니다. |
 

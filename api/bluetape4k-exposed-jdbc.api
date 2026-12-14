@@ -523,6 +523,10 @@ public final class io/bluetape4k/exposed/jdbc/repository/JdbcRepositoryCursorPag
 	public static synthetic fun findCursorPage$default (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;ILjava/lang/Comparable;Lorg/jetbrains/exposed/v1/core/SortOrder;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lio/bluetape4k/exposed/core/ExposedCursorPage;
 }
 
+public final class io/bluetape4k/exposed/jdbc/repository/JdbcRepositoryKt {
+	public static final fun updateByIdOptimistic (Lio/bluetape4k/exposed/jdbc/repository/JdbcRepository;Lio/bluetape4k/exposed/core/repository/VersionedRecord;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;)I
+}
+
 public abstract interface class io/bluetape4k/exposed/jdbc/repository/KotlinUuidJdbcRepository : io/bluetape4k/exposed/jdbc/repository/JdbcRepository {
 }
 

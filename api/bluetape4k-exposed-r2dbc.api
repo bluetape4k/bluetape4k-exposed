@@ -760,6 +760,10 @@ public final class io/bluetape4k/exposed/r2dbc/repository/R2dbcRepositoryCursorP
 	public static synthetic fun findCursorPage$default (Lio/bluetape4k/exposed/r2dbc/repository/R2dbcRepository;ILjava/lang/Comparable;Lorg/jetbrains/exposed/v1/core/SortOrder;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class io/bluetape4k/exposed/r2dbc/repository/R2dbcRepositoryKt {
+	public static final fun updateByIdOptimistic (Lio/bluetape4k/exposed/r2dbc/repository/R2dbcRepository;Lio/bluetape4k/exposed/core/repository/VersionedRecord;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Comparable;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class io/bluetape4k/exposed/r2dbc/repository/SoftDeletedR2dbcRepository : io/bluetape4k/exposed/r2dbc/repository/R2dbcRepository {
 	public fun countActive (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun countActive$default (Lio/bluetape4k/exposed/r2dbc/repository/SoftDeletedR2dbcRepository;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
