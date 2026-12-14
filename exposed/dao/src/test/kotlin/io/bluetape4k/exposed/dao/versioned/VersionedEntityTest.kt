@@ -12,13 +12,13 @@ import io.bluetape4k.exposed.core.repository.OptimisticLockMissingRowException
 import io.bluetape4k.exposed.tests.AbstractExposedTest
 import io.bluetape4k.exposed.tests.TestDB
 import io.bluetape4k.exposed.tests.withTables
-import org.jetbrains.exposed.v1.core.CurrentTimestamp
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.dao.EntityClass
 import org.jetbrains.exposed.v1.dao.entityCache
 import org.jetbrains.exposed.v1.dao.flushCache
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.javatime.CurrentTimestamp
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.junit.jupiter.api.condition.EnabledForJreRange
@@ -26,11 +26,7 @@ import org.junit.jupiter.api.condition.JRE
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/**
- * DAO versioned Entity의 단건 CAS flush와 감사 필드 원자성을 고정하는 RED fixture입니다.
- *
- * production `VersionedAuditableEntity` API가 추가되기 전에는 컴파일되지 않아야 합니다.
- */
+/** DAO versioned Entity의 단건 CAS flush와 감사 필드 원자성을 고정하는 회귀 fixture입니다. */
 @EnabledForJreRange(min = JRE.JAVA_21)
 class VersionedEntityTest: AbstractExposedTest() {
 
@@ -119,14 +115,44 @@ class VersionedEntityTest: AbstractExposedTest() {
 
     @ParameterizedTest
     @MethodSource(ENABLE_DIALECTS_METHOD)
+    fun `충돌 후 refresh하고 다시 flush하면 최신 version으로 재시도할 수 있다`(testDB: TestDB) {
+        withTables(testDB, Documents) {
+            val id = Document.new { title = "원본" }.id.value
+            entityCache.clear()
+            val stale = Document.findById(id).shouldNotBeNull()
+
+            Documents.update(where = { Documents.id eq id }) {
+                it[Documents.title] = "winner"
+                it[Documents.version] = 1
+            }
+
+            stale.title = "실패한 시도"
+            assertFailsWith<OptimisticLockConflictException> { stale.flush() }
+
+            stale.refresh(flush = false)
+            UserContext.withUser("retry") {
+                stale.title = "재시도 성공"
+                stale.flush().shouldBeTrue()
+            }
+
+            stale.version shouldBeEqualTo 2
+            stale.title shouldBeEqualTo "재시도 성공"
+            Documents.selectAll().single()[Documents.version] shouldBeEqualTo 2
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource(ENABLE_DIALECTS_METHOD)
     fun `없는 row flush는 missing 예외를 던지고 신규 row를 만들지 않는다`(testDB: TestDB) {
         withTables(testDB, Documents) {
             val id = Document.new { title = "삭제 대상" }.id.value
             entityCache.clear()
             val deleted = Document.findById(id).shouldNotBeNull()
-            Documents.deleteWhere { Documents.id eq id }
-
             deleted.title = "삭제 후 갱신"
+            entityCache.clear(flush = false)
+            Documents.deleteWhere { Documents.id eq id }
+            entityCache.store(deleted)
+
             val failure = assertFailsWith<OptimisticLockMissingRowException> {
                 deleted.flush()
             }

@@ -10,6 +10,7 @@ dependencies {
     api(project(":bluetape4k-exposed-core"))
     api(libs.exposed.dao)
     compileOnly(bt4k.exposed.jdbc)
+    compileOnly(bt4k.exposed.java.time)
 
     // Entity ID generators
     api(bt4k.bluetape4k.idgenerators)
