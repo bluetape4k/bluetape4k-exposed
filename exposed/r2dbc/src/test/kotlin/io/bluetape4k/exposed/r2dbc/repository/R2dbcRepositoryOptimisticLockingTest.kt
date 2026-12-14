@@ -9,6 +9,8 @@ import io.bluetape4k.exposed.core.repository.OptimisticLockMissingRowException
 import io.bluetape4k.exposed.r2dbc.tests.R2dbcTestDbFixture
 import io.bluetape4k.exposed.r2dbc.repository.R2dbcOptimisticLockSchema.VersionedRepository
 import io.bluetape4k.exposed.r2dbc.repository.R2dbcOptimisticLockSchema.VersionedTable
+import io.bluetape4k.exposed.r2dbc.repository.R2dbcOptimisticLockSchema.LongVersionedRepository
+import io.bluetape4k.exposed.r2dbc.repository.R2dbcOptimisticLockSchema.LongVersionedTable
 import io.bluetape4k.exposed.r2dbc.tests.AbstractExposedR2dbcTest
 import io.bluetape4k.exposed.r2dbc.tests.TestDB
 import io.bluetape4k.exposed.r2dbc.tests.r2dbcTestDbFixture
@@ -52,6 +54,85 @@ class R2dbcRepositoryOptimisticLockingTest: AbstractExposedR2dbcTest() {
                 }
             )
         })
+
+    @ParameterizedTest
+    @MethodSource(ENABLE_DIALECTS_METHOD)
+    fun `record overload uses the loaded Int version`(testDB: TestDB) = runSuspendIO {
+        withTables(testDB, VersionedTable) {
+            val id = VersionedRepository.insert()
+            val loaded = VersionedRepository.findById(id)
+
+            val affected = VersionedRepository.updateByIdOptimistic(
+                record = loaded,
+                versionColumn = VersionedTable.version,
+                nextVersion = loaded.version + 1,
+            ) {
+                it[VersionedTable.title] = "record-overload"
+            }
+
+            affected shouldBeEqualTo 1
+            VersionedRepository.findById(id).version shouldBeEqualTo 1
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource(ENABLE_DIALECTS_METHOD)
+    fun `record overload preserves stale and missing row exceptions`(testDB: TestDB) = runSuspendIO {
+        withTables(testDB, VersionedTable) {
+            val id = VersionedRepository.insert()
+            val stale = VersionedRepository.findById(id)
+            VersionedRepository.updateByIdOptimistic(
+                record = stale,
+                versionColumn = VersionedTable.version,
+                nextVersion = stale.version + 1,
+            ) {
+                it[VersionedTable.title] = "winner"
+            }
+
+            assertFailsWith<OptimisticLockConflictException> {
+                VersionedRepository.updateByIdOptimistic(
+                    record = stale,
+                    versionColumn = VersionedTable.version,
+                    nextVersion = stale.version + 1,
+                ) {
+                    it[VersionedTable.title] = "stale"
+                }
+            }
+
+            assertFailsWith<OptimisticLockMissingRowException> {
+                VersionedRepository.updateByIdOptimistic(
+                    record = R2dbcOptimisticLockSchema.VersionedRecord(
+                        id = 999L,
+                        title = "missing",
+                        version = 0,
+                    ),
+                    versionColumn = VersionedTable.version,
+                    nextVersion = 1,
+                ) {
+                    it[VersionedTable.title] = "missing"
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource(ENABLE_DIALECTS_METHOD)
+    fun `record overload supports Long versions`(testDB: TestDB) = runSuspendIO {
+        withTables(testDB, LongVersionedTable) {
+            val id = LongVersionedRepository.insert()
+            val loaded = LongVersionedRepository.findById(id)
+
+            LongVersionedRepository.updateByIdOptimistic(
+                record = loaded,
+                versionColumn = LongVersionedTable.version,
+                nextVersion = loaded.version + 1L,
+            ) {
+                it[LongVersionedTable.title] = "long-record-overload"
+            }
+
+            LongVersionedRepository.findById(id).version shouldBeEqualTo 1L
+        }
+    }
 
     @ParameterizedTest
     @MethodSource(ENABLE_DIALECTS_METHOD)
