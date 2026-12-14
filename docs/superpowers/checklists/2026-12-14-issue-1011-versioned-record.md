@@ -34,13 +34,13 @@
   - **Action:** Initialize and start receipt run for the approved Type B scope.
   - **Evidence:** Run `20261214T054930Z-199628ea`, sequence 3, state `running`; initial receipt head `0d9cab8b4f784eaa0086e861e12fb8932f9bacd57349aba3873b1f811a9c67f7`.
   - **Failure:** Diagnose receipt corruption or keep mutation blocked.
-- [ ] **WF-05 — Execute gates in dependency order**
+- [x] **WF-05 — Execute gates in dependency order**
   - **Action:** Complete checklist rows in order and attach fresh evidence.
-  - **Evidence:** This checklist, receipt events, test output, and final diff.
+  - **Evidence:** Receipt sequences 4–21 cover RED/GREEN, targeted and module tests, docs/ABI, inline review, final review, hosted CI, and delivery component evidence.
   - **Failure:** Mark failed/pending and block dependent work.
-- [ ] **WF-06 — Repair weak gates**
+- [x] **WF-06 — Repair weak gates**
   - **Action:** Repair any failed or stale proof and rerun affected dependents.
-  - **Evidence:** Repair event and fresh downstream result.
+  - **Evidence:** Receipt input schema was corrected before recording final checks; three Maven Central HTTP 429 failures were re-run and passed before final CI read-back.
   - **Failure:** Keep run pending or blocked.
 
 ## Common gates
@@ -81,13 +81,13 @@
   - **Action:** Add Korean KDoc, EN/KO README examples, and consumer-style tests for the new overload.
   - **Evidence:** `VersionedRecord` and JDBC/R2DBC overload KDoc, four bilingual README examples, and core/JDBC/R2DBC consumer-style tests are present; `git diff --check` passes.
   - **Failure:** Block delivery of undocumented public behavior.
-- [ ] **CG-07 — Lock behavior and run targeted proof**
+- [x] **CG-07 — Lock behavior and run targeted proof**
   - **Action:** Write RED tests first, then run targeted compile/test and module validation.
-  - **Evidence:** Fresh RED output followed by GREEN output and test counts.
+  - **Evidence:** Fresh RED output preceded implementation; targeted core/JDBC/R2DBC tests and full affected module tests passed with recorded counts.
   - **Failure:** Return to implementation; do not accept retry-only passes.
-- [ ] **CG-08 — Serialize heavyweight checks**
+- [x] **CG-08 — Serialize heavyweight checks**
   - **Action:** Run DB/Testcontainers-backed checks sequentially by module and dialect.
-  - **Evidence:** Command order and results; H2 first, external DB only when available.
+  - **Evidence:** Core, JDBC, and R2DBC module tests were run sequentially with H2/PostgreSQL/MySQL V8 coverage; hosted matrix completed afterward.
   - **Failure:** Discard ambiguous parallel evidence and rerun sequentially.
 - [x] **CG-09 — Evaluate the lesson gate**
   - **Action:** Decide whether a novel reusable lesson is required after RED/GREEN and review.
@@ -95,7 +95,7 @@
   - **Failure:** Resolve before PR creation.
 - [x] **CG-10 — Converge final pre-PR proof**
   - **Action:** Complete Kotlin final checklist, inline review, clean diff, and exact local head.
-  - **Evidence:** P0=0/P1=0 inline review, full affected tests/detekt/ABI pass, Korean terminology audit has zero findings, `git diff --check` passes, and feature worktree is clean at `2b2fbd9d`.
+  - **Evidence:** P0=0/P1=0 inline review, full affected tests/detekt/ABI pass, Korean terminology audit has zero findings, `git diff --check` passes, and feature worktree is clean at `7d642af8`.
   - **Failure:** Keep PR creation blocked.
 - [x] **CG-11 — Verify PR delivery authority**
   - **Action:** Re-read approved authority for `bluetape4k/bluetape4k-exposed`, base `develop`, head branch.
@@ -103,7 +103,7 @@
   - **Failure:** Stop before push/PR.
 - [x] **CG-12 — Publish exact head branch**
   - **Action:** Push only the converged feature branch and read back SHA.
-  - **Evidence:** `git push --set-upstream origin feat/issue-1011-versioned-record` succeeded; local and remote exact head both resolve to `e95ade1265ae92c81571a6c64ee874e61cb89a7e`.
+  - **Evidence:** `git push --set-upstream origin feat/issue-1011-versioned-record` succeeded; local and remote exact head both resolve to `7d642af846feeed3d30c66184f484b85619d7ea1` before this checklist status commit.
   - **Failure:** Stop on mismatch.
 - [x] **CG-12A — Refresh guidance before PR creation**
   - **Action:** Re-read guidance, PR template, and linked issue immediately before `gh pr create`.
@@ -111,15 +111,15 @@
   - **Failure:** Reconcile and rerun affected gates.
 - [x] **CG-13 — Create and verify the PR**
   - **Action:** Create Korean issue-linked PR with final `## DoD Status` and verify metadata.
-  - **Evidence:** PR #1016 `https://github.com/bluetape4k/bluetape4k-exposed/pull/1016` targets `develop` at head `215c8f3499467f5f59719fd426c2fe2adc718cb9`; labels `documentation`, `feature`, `test`, milestone `2.2.0`, assignee `debop`, body and mergeability read back successfully.
+  - **Evidence:** PR #1016 `https://github.com/bluetape4k/bluetape4k-exposed/pull/1016` targets `develop`; metadata includes labels `documentation`, `feature`, `test`, milestone `2.2.0`, assignee `debop`, and the body/read-back was verified. The pre-status-commit head was `7d642af846feeed3d30c66184f484b85619d7ea1`.
   - **Failure:** Repair live PR before CI.
-- [ ] **CG-14 — Pass CI and inline review**
+- [x] **CG-14 — Pass CI and inline review**
   - **Action:** Verify exact-head CI, review/thread read-back, and single-developer inline review.
-  - **Evidence:** Green checks, no unresolved blockers, P0=0/P1=0; human review N/A only with lane evidence.
+  - **Evidence:** Exact-head hosted run `49228290664` completed successfully after a 429-only retry (34 passed, 8 intentional skips, 0 failures); PR #1016 at `7d642af846feeed3d30c66184f484b85619d7ea1` is `MERGEABLE`/`CLEAN`, with zero reviews/comments/threads; P0=0/P1=0 and human review is `N/A (single-developer lane)`.
   - **Failure:** Repair failed/stale evidence.
-- [ ] **CG-15 — Report merge-ready**
+- [x] **CG-15 — Report merge-ready**
   - **Action:** Report exact PR/head, checks, review, and remaining merge gate.
-  - **Evidence:** Reconciled `Required checks: X/Y` and unchecked merge rows.
+  - **Evidence:** Receipt required checks are `9/9`; hosted CI has `34` passed and `8` intentional skips; merge rows CG-16/17/17A/17B/18 remain unchecked pending fresh approval and closeout.
   - **Failure:** Repair missing proof.
 - [ ] **CG-16 — Obtain fresh merge approval**
   - **Action:** Wait for explicit approval for the exact PR/head.
@@ -175,7 +175,8 @@
   - **Evidence:** `api/bluetape4k-exposed-core.api`, `api/bluetape4k-exposed-jdbc.api`, and `api/bluetape4k-exposed-r2dbc.api` contain only the intended interface/extensions; `checkKotlinAbi` and `checkProductionAbi` pass.
 - [x] **REVIEW-01 — Complete single-developer inline source/API/test/docs review**
   - **Evidence:** Inline seven-tier pass over core contract, JDBC/R2DBC constrained extensions, fixtures/tests, EN/KO README, ABI diff, transaction/exception boundaries, and history/scope; P0=0, P1=0. Human review is `N/A (single-developer lane)` under repository policy.
-- [ ] **DELIVERY-01 — Commit, push, PR, CI, exact-head read-back**
+- [x] **DELIVERY-01 — Commit, push, PR, CI, exact-head read-back**
+  - **Evidence:** Commits, remote branch, PR #1016 metadata, exact-head hosted CI rerun, receipt `final-review`/`ci`, and mergeability/review/thread read-back are complete; this checklist status update is the final documentation commit before a fresh CI run.
 
 ## Lesson writer gate
 
@@ -192,7 +193,7 @@
 
 ## Status
 
-- **Current state:** Targeted/full tests, detekt, bilingual documentation, and ABI verification confirmed; lesson/review and delivery are next
-- **Required checks:** pending; count after execution
-- **N/A:** no required implementation/verification item currently waived
+- **Current state:** Implementation, RED/GREEN tests, full affected tests, detekt, bilingual documentation, ABI, lesson, inline review, PR metadata, receipt final review, and hosted CI are confirmed; merge and closeout remain pending.
+- **Required checks:** `9/9` receipt checks passed; hosted CI `34` passed and `8` intentional path-filtered skips
+- **N/A:** `1` human-review subgate (`N/A (single-developer lane)`); no required implementation/verification item waived
 - **Blocked:** 0
