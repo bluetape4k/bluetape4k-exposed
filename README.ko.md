@@ -72,6 +72,7 @@ Column codec, 데이터베이스별 helper, Spring Boot 4 자동 설정을 더�
 | `exposed-dao` | DAO Entity 확장, 라이프사이클 훅 |
 | `exposed-jdbc` | JDBC 기반 Repository 패턴, 트랜잭션 DSL |
 | `exposed-tenant-jdbc` | framework-neutral tenant `DataSource`/Exposed `Database` registry와 lifecycle |
+| `exposed-tenant-r2dbc` | framework-neutral tenant `ConnectionFactory`/Exposed `R2dbcDatabase` registry와 lifecycle (`2.2.0 개발`) |
 | `exposed-r2dbc` | R2DBC 코루틴 네이티브 Repository, suspend 트랜잭션 |
 | [`exposed-r2dbc-dao`](exposed/r2dbc-dao/README.ko.md) | JetBrains Exposed 1.6.1 실험 R2DBC DAO, caller-owned transaction helper, Entity repository (`2.2.0 개발`, JDBC DAO 경로 분리) |
 | `exposed-jdbc-tests` | JDBC 통합 테스트 픽스처 |
@@ -232,6 +233,8 @@ dependencies {
     implementation("io.github.bluetape4k.exposed:bluetape4k-exposed-ktor-tenant-r2dbc")
     // framework-neutral tenant JDBC resource registry
     implementation("io.github.bluetape4k.exposed:bluetape4k-exposed-tenant-jdbc")
+    // framework-neutral tenant R2DBC resource registry
+    implementation("io.github.bluetape4k.exposed:bluetape4k-exposed-tenant-r2dbc")
 }
 ```
 
@@ -240,6 +243,10 @@ dependencies {
 registry는 tenant별 `DataSource`/Exposed `Database` 생성과 역순 cleanup을
 소유하지만, 애플리케이션은 lookup 전에 인가를 수행하고 종료 전에 활성
 transaction을 drain해야 합니다.
+`bluetape4k-exposed-tenant-r2dbc`는 `2.2.0-SNAPSHOT` 개발 모듈이며 안정판
+`2.1.0` BOM에는 포함되지 않습니다. Exposed `R2dbcDatabase` 조립과 manager
+cleanup은 이 adapter가 소유하고, factory ownership은 공유
+`R2dbcConnectionFactoryRegistry`에 남깁니다.
 
 개발용 artifact는 Maven Central Snapshots에 배포됩니다:
 

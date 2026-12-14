@@ -1391,8 +1391,8 @@ val productionAbiProjects = publishableProjects
 
 val dependencyOnlyModuleNames = emptySet<String>()
 
-check(productionAbiProjects.size == 46) {
-    "Production ABI publication inventory must contain 46 JVM modules, found ${productionAbiProjects.size}"
+check(productionAbiProjects.size == 47) {
+    "Production ABI publication inventory must contain 47 JVM modules, found ${productionAbiProjects.size}"
 }
 
 val productionAbiCheckTasks = productionAbiProjects.map { project ->

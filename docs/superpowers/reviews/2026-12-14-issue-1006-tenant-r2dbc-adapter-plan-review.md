@@ -20,7 +20,7 @@
 | 모든 public API가 파일·테스트와 연결됨 | PASS | Task 2의 4개 Kotlin source와 exact lookup/transaction tests |
 | TDD RED→GREEN 순서가 명시됨 | PASS | Task 2–4 각 RED steps와 예상 compile/test 실패 |
 | lifecycle와 cancellation이 독립 검증됨 | PASS | Task 3의 borrow/own, race, aggregation, cancellation tests |
-| ABI·publication·CI·Kover 경계가 포함됨 | PASS | Task 5–6의 generated dump, POM/metadata, workflows, validator |
+| ABI·publication·CI·Kover 경계가 포함됨 | PASS | Task 1의 fail-closed JVM inventory, Task 5–6의 generated dump, POM/metadata, workflows, validator |
 | 문서·한국어 용어·rollback이 포함됨 | PASS | Task 1, 5, 7와 각 task rollback 절차 |
 | consumer repository 범위가 분리됨 | PASS | #285/#249는 provider merge 후 별도 issue로 유지 |
 
@@ -47,7 +47,7 @@
 | explicit tenant transaction | 2 | H2 A/B isolation test |
 | 기존 Ktor resolver와 additive registry overload | 4 | 기존 7개 test + context/unknown/cancel test |
 | core framework dependency 금지 | 1, 4, 6 | generated POM/metadata와 `checkKtorDependencyBoundary` |
-| ABI/CI/Kover/publication 등록 | 5, 6 | ABI task, matrix validator, non-empty report, inventory/POM |
+| ABI/CI/Kover/publication 등록 | 1, 5, 6 | 47-module inventory, ABI task, matrix validator, non-empty report, inventory/POM |
 | workshop consumer proof 분리 | 1, 7 | live issue read-back, provider worktree 변경 없음 |
 
 ## 검증 실행 결과

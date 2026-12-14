@@ -33,6 +33,7 @@
 - Create: `exposed/tenant-r2dbc/src/test/resources/junit-platform.properties`
 - Create: `exposed/tenant-r2dbc/src/test/resources/logback-test.xml`
 - Modify: `AGENTS.md` (module layout table에 `exposed/tenant-r2dbc/` 추가)
+- Modify: `build.gradle.kts` (publishable JVM ABI inventory의 fail-closed module count)
 - Modify: `README.md`
 - Modify: `README.ko.md`
 - Modify: `CHANGELOG.md`
@@ -42,6 +43,7 @@
 - [ ] 기존 `exposed/r2dbc/build.gradle.kts`와 `exposed/tenant-jdbc/build.gradle.kts`를 나란히 읽고 alias, configuration, publication convention을 고정한다.
 - [ ] `api(platform(bt4k.kotlinx.coroutines.bom))`, `api(platform(bt4k.exposed.bom))`, `api(bt4k.exposed.r2dbc)`, `api(bt4k.bluetape4k.r2dbc)`, `api(bt4k.bluetape4k.coroutines)`, `api(libs.kotlinx.coroutines.core)`, `api(libs.kotlinx.coroutines.reactive)`를 선언한다. 테스트에는 `bt4k.bluetape4k.assertions`, `bt4k.bluetape4k.junit5`, `bt4k.r2dbc.h2`, `libs.kotlinx.coroutines.test`를 선언하고 H2 driver는 test runtime으로 둔다.
 - [ ] `settings.gradle.kts`의 `includeModules("exposed", ...)`가 새 directory를 자동 포함하는지 `./gradlew projects --no-configuration-cache --console=plain`으로 확인하고 수동 include를 추가하지 않는다.
+- [ ] 새 publishable JVM module이 root의 fail-closed `productionAbiProjects` inventory에 포함되도록 고정 count를 46에서 47로 갱신한다. 이 count를 넓은 범위의 wildcard로 바꾸거나 ABI 검사를 우회하지 않는다.
 - [ ] README 두 언어에 artifact coordinate, `createBorrowed`/`createOwned`, 명시적 `databaseFor` transaction, shutdown 순서, default tenant 금지, core가 context/authorization을 제공하지 않는다는 사용 경계를 기록한다.
 - [ ] root README 두 언어의 exposed module 표와 dependency example에 새 모듈을 추가한다. 버전은 BOM에 맡기고 example에 개별 버전을 넣지 않는다.
 - [ ] `CHANGELOG.md`의 현재 unreleased 영역에 한국어 `추가` 항목으로 새 provider와 Ktor registry overload 계획을 기록한다.
