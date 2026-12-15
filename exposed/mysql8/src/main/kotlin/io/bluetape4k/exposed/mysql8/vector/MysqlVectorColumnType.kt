@@ -12,6 +12,8 @@ import org.jetbrains.exposed.v1.core.statements.api.RowApi
  * 직렬화, literal 형식, binary binding과 result decoding은 Exposed delegate에 위임합니다.
  * 소비자에게는 [Table.mysqlVector]가 반환하는 `Column<FloatArray>`만 공개됩니다.
  */
+// IColumnType의 SQL, 바인딩, 결과 변환 경계를 각각 guard해야 하므로 클래스 단위 예외를 둡니다.
+@Suppress("TooManyFunctions")
 internal class MysqlVectorColumnType(internal val dimensions: Int?) : IColumnType<FloatArray> {
 
     private val delegate = FloatVectorColumnType(dimensions, VectorFormat.FLOAT32)
