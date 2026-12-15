@@ -12,6 +12,10 @@ class MysqlVectorSupportTest {
         val embedding = mysqlVector("embedding", 3)
     }
 
+    private object UndefinedVectors : Table("mysql_vector_undefined") {
+        val embedding = mysqlVector("embedding", null)
+    }
+
     @Test
     fun `support is false without an active transaction`() {
         MysqlVectorSupport.isSupported().shouldBeFalse()
@@ -29,6 +33,11 @@ class MysqlVectorSupportTest {
     @Test
     fun `table registration remains lazy outside transaction`() {
         Vectors.embedding.name shouldBeEqualTo "embedding"
+    }
+
+    @Test
+    fun `undefined dimension registration remains lazy outside transaction`() {
+        UndefinedVectors.embedding.name shouldBeEqualTo "embedding"
     }
 
     @Test
