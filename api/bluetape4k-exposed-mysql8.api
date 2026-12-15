@@ -237,3 +237,23 @@ public final class io/bluetape4k/exposed/mysql8/gis/StWithinOp : org/jetbrains/e
 	public fun toQueryBuilder (Lorg/jetbrains/exposed/v1/core/QueryBuilder;)V
 }
 
+public final class io/bluetape4k/exposed/mysql8/vector/MysqlVectorExtensionsKt {
+	public static final fun mysqlCosineDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;Lorg/jetbrains/exposed/v1/core/Expression;)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlCosineDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;[F)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlDotDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;Lorg/jetbrains/exposed/v1/core/Expression;)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlDotDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;[F)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlEuclideanDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;Lorg/jetbrains/exposed/v1/core/Expression;)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlEuclideanDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;[F)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlVector (Lorg/jetbrains/exposed/v1/core/Table;Ljava/lang/String;Ljava/lang/Integer;)Lorg/jetbrains/exposed/v1/core/Column;
+	public static final fun mysqlVectorDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;Lorg/jetbrains/exposed/v1/core/Expression;Lorg/jetbrains/exposed/v1/core/functions/vector/VectorDistanceMetric;)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+	public static final fun mysqlVectorDistance (Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;[FLorg/jetbrains/exposed/v1/core/functions/vector/VectorDistanceMetric;)Lorg/jetbrains/exposed/v1/core/ExpressionWithColumnType;
+}
+
+public final class io/bluetape4k/exposed/mysql8/vector/MysqlVectorSupport {
+	public static final field INSTANCE Lio/bluetape4k/exposed/mysql8/vector/MysqlVectorSupport;
+	public static final field MINIMUM_MAJOR_VERSION I
+	public static final field MINIMUM_MINOR_VERSION I
+	public final fun isSupported ()Z
+	public final fun requireSupported ()V
+}
+

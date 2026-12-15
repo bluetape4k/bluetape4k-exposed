@@ -400,6 +400,61 @@ abstract class AbstractMySqlGisTest: AbstractExposedTest() {
 ./gradlew :bluetape4k-exposed-mysql8:test --tests "io.bluetape4k.exposed.mysql8.gis.MySqlWkbUtilsTest"
 ```
 
+## Native VECTOR (MySQL 9.0+)
+
+이 artifact는 `io.bluetape4k.exposed.mysql8.vector` 패키지에서 MySQL native `VECTOR` column을
+thin adapter로 제공합니다. 직렬화, binary binding, 결과 디코딩, native distance SQL 생성은
+Exposed 1.6.1에 위임합니다.
+
+```kotlin
+import io.bluetape4k.exposed.mysql8.vector.mysqlCosineDistance
+import io.bluetape4k.exposed.mysql8.vector.mysqlVector
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+
+object ProductEmbeddings : Table("product_embeddings") {
+    val id = integer("id")
+    val embedding = mysqlVector("embedding", dimensions = 3)
+}
+
+transaction(db) {
+    SchemaUtils.create(ProductEmbeddings)
+    ProductEmbeddings.insert {
+        it[id] = 1
+        it[embedding] = floatArrayOf(0.1f, 0.2f, 0.3f)
+    }
+
+    // native DISTANCE(..., 'COSINE') SQL로 렌더링되는 expression입니다.
+    val distance = ProductEmbeddings.embedding.mysqlCosineDistance(
+        floatArrayOf(0.1f, 0.2f, 0.3f)
+    )
+}
+```
+
+`dimensions`는 `null` 또는 `1`보다 큰 값이어야 합니다. 고정 dimension column에 길이가 다른
+`FloatArray`를 전달하면 JDBC 실행 전에 거부합니다. Table 등록은 transaction 밖에서도 지연할 수
+있지만 SQL, binding, rendering은 active transaction이 `MysqlDialect`이고 MySQL 9.0+일 때만
+허용합니다(`MysqlVectorSupport.requireSupported()`). Oracle과 비-MySQL dialect는 지원하지
+않습니다.
+
+| capability | MySQL Community/Testcontainers 9.0+ | HeatWave/MySQL AI capability matrix |
+|------------|-------------------------------------|--------------------------------------|
+| DDL, binding, insert/select/update, dimension 검사 | 검증함 | 검증함 |
+| native distance SQL 생성 | 검증함 | 검증함 |
+| `DISTANCE()` 실행 | 기본 fixture에서는 검증하지 않음 | `MYSQL_VECTOR_DISTANCE_CAPABILITY=heatwave`와 secret-injected endpoint가 있을 때만 선택 |
+
+기본 vector fixture는 `MYSQL_VECTOR_IMAGE`(기본값 `mysql:9.0`)를 사용하는 별도
+`org.testcontainers.mysql.MySQLContainer`입니다. 기존 `MySQL8Server` GIS fixture는 vector fixture로
+사용하지 않습니다. vector 계약 테스트는 다음 명령으로 실행합니다.
+
+```bash
+EXPOSED_TEST_DB=MYSQL_VECTOR \
+  ./gradlew :bluetape4k-exposed-mysql8:test \
+  --tests "io.bluetape4k.exposed.mysql8.vector.*"
+```
+
 ## 참조
 
 - [JTS Topology Suite](https://github.com/locationtech/jts)
