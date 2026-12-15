@@ -73,6 +73,7 @@ New changes on `develop` target the `2.2.0-SNAPSHOT` line.
 | `exposed-dao` | DAO Entity extensions, lifecycle hooks |
 | `exposed-jdbc` | JDBC-based Repository pattern, transaction DSL |
 | `exposed-tenant-jdbc` | Framework-neutral tenant `DataSource`/Exposed `Database` registry and lifecycle |
+| `exposed-tenant-r2dbc` | Framework-neutral tenant `ConnectionFactory`/Exposed `R2dbcDatabase` registry and lifecycle (`2.2.0 development`) |
 | `exposed-r2dbc` | R2DBC coroutine-native Repository, suspend transactions |
 | [`exposed-r2dbc-dao`](exposed/r2dbc-dao/README.md) | Experimental JetBrains Exposed 1.6.1 R2DBC DAO, caller-owned transaction helper, and Entity repository (`2.2.0 development`; JDBC DAO path isolated) |
 | `exposed-jdbc-tests` | JDBC integration test fixtures |
@@ -238,6 +239,8 @@ dependencies {
     implementation("io.github.bluetape4k.exposed:bluetape4k-exposed-ktor-tenant-r2dbc")
     // Framework-neutral tenant JDBC resource registry
     implementation("io.github.bluetape4k.exposed:bluetape4k-exposed-tenant-jdbc")
+    // Framework-neutral tenant R2DBC resource registry
+    implementation("io.github.bluetape4k.exposed:bluetape4k-exposed-tenant-r2dbc")
 }
 ```
 
@@ -245,6 +248,10 @@ dependencies {
 `2.2.0-SNAPSHOT` line contains subsequent development changes. The registry owns tenant-keyed `DataSource`/Exposed
 `Database` creation and reverse-order cleanup; the application still performs
 authorization before lookup and drains active transactions before shutdown.
+`bluetape4k-exposed-tenant-r2dbc` is a `2.2.0-SNAPSHOT` development module and
+is not part of the stable `2.1.0` BOM; it owns Exposed `R2dbcDatabase` assembly
+and manager cleanup while the shared `R2dbcConnectionFactoryRegistry` retains
+factory ownership.
 
 Snapshots are published to Maven Central Snapshots. Add the repository:
 

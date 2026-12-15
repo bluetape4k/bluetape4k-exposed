@@ -457,9 +457,9 @@ jobs:
           ./gradlew checkProductionAbi --no-daemon --no-configuration-cache --no-build-cache \
             2>&1 | tee build/abi/reports/check-production-abi.log
           test -s build/abi/reports/production-abi.txt
-          grep -F 'modules=46/46' build/abi/reports/production-abi.txt
-          grep -F 'baselines=46/46' build/abi/reports/production-abi.txt
-          grep -F 'actualDumps=46/46' build/abi/reports/production-abi.txt
+          grep -F 'modules=47/47' build/abi/reports/production-abi.txt
+          grep -F 'baselines=47/47' build/abi/reports/production-abi.txt
+          grep -F 'actualDumps=47/47' build/abi/reports/production-abi.txt
           grep -F 'emptyBaselines=0' build/abi/reports/production-abi.txt
           grep -F 'emptyActualDumps=0' build/abi/reports/production-abi.txt
           grep -F 'dependencyOnlyModules=0' build/abi/reports/production-abi.txt

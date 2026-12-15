@@ -32,6 +32,11 @@
   `bluetape4k-exposed-r2dbc-dao`를 추가한다. JDBC DAO와 분리된 소비자 경로에서
   `newSuspend`, 관계 `Flow`, `attach()` 계약과 experimental opt-in을 검증한다
   ([#942](https://github.com/bluetape4k/bluetape4k-exposed/issues/942)).
+- 공유 `R2dbcConnectionFactoryRegistry`와 Exposed 1.6.1 `R2dbcDatabase`를 연결하는
+  framework-neutral `bluetape4k-exposed-tenant-r2dbc` 모듈을 `2.2.0-SNAPSHOT`
+  개발선에 추가한다. factory ownership은 shared registry에 남기고 Exposed manager
+  lifecycle은 adapter가 소유한다
+  ([#1006](https://github.com/bluetape4k/bluetape4k-exposed/issues/1006)).
 - Exposed 1.5.0 upstream 해시 컬럼의 JDBC/R2DBC 저장·재저장·알고리즘 전환 검증과
   양언어 사용 예제를 추가했다. 새 암호 adapter나 Tink 의존성은 추가하지 않는다 (#804).
 - tenant별 `DataSource`와 Exposed `Database`의 생성·exact lookup·역순 종료를
@@ -218,7 +223,7 @@
 
 ### 문서화
 
-- Spring Boot JDBC README의 placeholder repository example을 복사 가능한 example로 교체했습니다 ([#208](https://github.com/bluetape4k/bluetape4k-exposed/issues/208)).
+- Spring Boot JDBC README의 임시 repository example을 복사 가능한 example로 교체했습니다 ([#208](https://github.com/bluetape4k/bluetape4k-exposed/issues/208)).
 - 현재 module table 및 source layout을 기준으로 root README module relationship diagram을 갱신하고, `docs/images/readme-diagrams/` 아래에 일치하는 SVG 및 PNG asset을 추가했습니다 ([#209](https://github.com/bluetape4k/bluetape4k-exposed/issues/209)).
 - README 의존성 예제를 1.9.2 안정 릴리스 좌표에 맞췄습니다.
 

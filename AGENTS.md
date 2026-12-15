@@ -30,6 +30,7 @@ exposed/
   dao/
   jdbc/
   tenant-jdbc/           # framework-neutral tenant DataSource/Exposed Database registry
+  tenant-r2dbc/          # framework-neutral tenant ConnectionFactory/Exposed R2dbcDatabase registry
   r2dbc/
   r2dbc-dao/
   jdbc-tests/
@@ -94,6 +95,7 @@ buildSrc/
 | `exposed/core` | `:bluetape4k-exposed-core` |
 | `exposed/jdbc` | `:bluetape4k-exposed-jdbc` |
 | `exposed/tenant-jdbc` | `:bluetape4k-exposed-tenant-jdbc` |
+| `exposed/tenant-r2dbc` | `:bluetape4k-exposed-tenant-r2dbc` |
 | `exposed/r2dbc` | `:bluetape4k-exposed-r2dbc` |
 | `exposed/r2dbc-dao` | `:bluetape4k-exposed-r2dbc-dao` |
 | `spring-boot/jdbc` | `:bluetape4k-exposed-spring-boot-jdbc` |

@@ -1,0 +1,28 @@
+public abstract interface class io/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcResource {
+	public abstract fun getConnectionFactory ()Lio/r2dbc/spi/ConnectionFactory;
+	public abstract fun getDatabase ()Lorg/jetbrains/exposed/v1/r2dbc/R2dbcDatabase;
+}
+
+public final class io/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcResourceRegistry : io/r2dbc/spi/Closeable {
+	public static final field Companion Lio/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcResourceRegistry$Companion;
+	public synthetic fun close ()Lorg/reactivestreams/Publisher;
+	public fun close ()Lreactor/core/publisher/Mono;
+	public final fun closeSuspending (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun databaseFor (Ljava/lang/Object;)Lorg/jetbrains/exposed/v1/r2dbc/R2dbcDatabase;
+	public final fun getConfiguredTenants ()Ljava/util/Set;
+	public final fun resourceFor (Ljava/lang/Object;)Lio/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcResource;
+}
+
+public final class io/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcResourceRegistry$Companion {
+	public final fun createBorrowed (Lio/bluetape4k/r2dbc/pool/R2dbcConnectionFactoryRegistry;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun createOwned (Lio/bluetape4k/r2dbc/pool/R2dbcConnectionFactoryRegistry;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcTransactionsKt {
+	public static final fun withTenantTransaction (Lio/bluetape4k/exposed/tenant/r2dbc/TenantR2dbcResourceRegistry;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/bluetape4k/exposed/tenant/r2dbc/UnknownTenantR2dbcResourceException : java/util/NoSuchElementException {
+	public fun <init> ()V
+}
+
