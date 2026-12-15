@@ -1382,6 +1382,49 @@ jobs:
           path: '**/build/reports/kover/'
           retention-days: 14
 
+  # exposed-mysql8 native VECTOR contract (MySQL 9+ Testcontainers)
+  test-mysql-vector:
+    name: Test / exposed-mysql8 native VECTOR
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '3 19 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.scope == 'full') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-version: wrapper
+          cache-read-only: true
+      - name: Test exposed-mysql8 native VECTOR
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./gradlew :bluetape4k-exposed-mysql8:test \
+              --tests "io.bluetape4k.exposed.mysql8.vector.*" \
+              --no-configuration-cache --no-daemon && break
+            echo "Attempt $attempt failed"
+            [ $attempt -lt 5 ] && sleep 30 || exit 1
+          done
+        env:
+          EXPOSED_TEST_DB: MYSQL_VECTOR
+          MYSQL_VECTOR_IMAGE: "${{ vars.MYSQL_VECTOR_IMAGE || 'mysql:9.0' }}"
+          MYSQL_VECTOR_REPORT_DIR: build/reports/mysql-vector
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+          DOCKER_HOST: "unix:///var/run/docker.sock"
+      - name: Upload MySQL VECTOR evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-mysql-vector
+          path: |
+            exposed/mysql8/build/test-results/test/*.xml
+            exposed/mysql8/build/reports/mysql-vector/
+          retention-days: 14
+
   # spring-boot exposed-jdbc + exposed-r2dbc
   test-spring-boot:
     name: Test / spring-boot exposed-jdbc + exposed-r2dbc
@@ -2311,6 +2354,7 @@ jobs:
       - test-measured
       - test-postgresql-module
       - test-mysql8-module
+      - test-mysql-vector
       - test-spring-boot
       - test-spring-modulith
       - test-duckdb

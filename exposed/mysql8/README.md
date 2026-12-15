@@ -402,6 +402,60 @@ Core regression tests:
 ./gradlew :bluetape4k-exposed-mysql8:test --tests "io.bluetape4k.exposed.mysql8.gis.MySqlWkbUtilsTest"
 ```
 
+## Native VECTOR (MySQL 9.0+)
+
+The same artifact also provides a thin adapter for MySQL's native `VECTOR` column through
+`io.bluetape4k.exposed.mysql8.vector`. It delegates serialization, binary binding, result decoding,
+and native distance SQL generation to Exposed 1.6.1.
+
+```kotlin
+import io.bluetape4k.exposed.mysql8.vector.mysqlCosineDistance
+import io.bluetape4k.exposed.mysql8.vector.mysqlVector
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+
+object ProductEmbeddings : Table("product_embeddings") {
+    val id = integer("id")
+    val embedding = mysqlVector("embedding", dimensions = 3)
+}
+
+transaction(db) {
+    SchemaUtils.create(ProductEmbeddings)
+    ProductEmbeddings.insert {
+        it[id] = 1
+        it[embedding] = floatArrayOf(0.1f, 0.2f, 0.3f)
+    }
+
+    // The expression renders native DISTANCE(..., 'COSINE') SQL.
+    val distance = ProductEmbeddings.embedding.mysqlCosineDistance(
+        floatArrayOf(0.1f, 0.2f, 0.3f)
+    )
+}
+```
+
+`dimensions` must be `null` or greater than `1`. A fixed-dimension column rejects a mismatched
+`FloatArray` before JDBC execution. Table registration is lazy outside a transaction, but SQL,
+binding, and rendering fail fast unless the active transaction uses `MysqlDialect` on MySQL 9.0+
+(`MysqlVectorSupport.requireSupported()`). Oracle and non-MySQL dialects are not supported.
+
+| Capability | MySQL Community/Testcontainers 9.0+ | HeatWave/MySQL AI capability matrix |
+|------------|-------------------------------------|--------------------------------------|
+| DDL, binding, insert/select/update, and dimension checks | Verified | Verified |
+| Native distance SQL generation | Verified | Verified |
+| Executing `DISTANCE()` | Not asserted by the default fixture | Opt in with `MYSQL_VECTOR_DISTANCE_CAPABILITY=heatwave` and a secret-injected endpoint |
+
+The default vector fixture is a separate `org.testcontainers.mysql.MySQLContainer` using
+`MYSQL_VECTOR_IMAGE` (default `mysql:9.0`); the existing `MySQL8Server` GIS fixture is not a vector
+fixture. Run the vector contract tests with:
+
+```bash
+EXPOSED_TEST_DB=MYSQL_VECTOR \
+  ./gradlew :bluetape4k-exposed-mysql8:test \
+  --tests "io.bluetape4k.exposed.mysql8.vector.*"
+```
+
 ## References
 
 - [JTS Topology Suite](https://github.com/locationtech/jts)

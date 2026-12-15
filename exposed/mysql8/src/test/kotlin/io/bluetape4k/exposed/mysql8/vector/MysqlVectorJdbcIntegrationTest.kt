@@ -41,8 +41,9 @@ class MysqlVectorJdbcIntegrationTest {
                 resultSet.next()
                 resultSet.getString(1)
             }
-        }
+        }.orEmpty()
 
+        MysqlVectorTestFixture.writeCapabilityReport(version)
         version shouldContain "9."
     }
 
