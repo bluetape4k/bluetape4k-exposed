@@ -5,9 +5,11 @@
 
 package io.bluetape4k.exposed.r2dbc.dao.id
 
+import io.bluetape4k.assertions.assertFailsWith
 import io.bluetape4k.assertions.shouldBeEqualTo
 import io.bluetape4k.assertions.shouldBeGreaterThan
 import io.bluetape4k.assertions.shouldBeSameInstanceAs
+import io.bluetape4k.assertions.shouldBeTrue
 import io.bluetape4k.assertions.shouldNotBeNull
 import io.bluetape4k.exposed.core.dao.id.KotlinUuidTable
 import io.bluetape4k.exposed.core.dao.id.KsuidMillisTable
@@ -93,6 +95,54 @@ class R2dbcDaoIdEntityContractTest {
     }
 
     @Test
+    fun `ID별 forIds count와 삭제 후 cache 재조회 경계를 유지한다`() = runSuspendIO {
+        withH2Database { database ->
+            suspendTransaction(database) {
+                SchemaUtils.create(Base62Rows, UlidRows)
+                val base62 = Base62Row.newSuspend { name = "base62-query" }
+                val ulid = UlidRow.newSuspend { name = "ulid-query" }
+
+                Base62Row.forIds(listOf(base62.id.value, base62.id.value, "missing"))
+                    .toList()
+                    .map { it.id.value } shouldBeEqualTo listOf(base62.id.value)
+                UlidRow.forIds(listOf(ulid.id.value)).toList().single().name shouldBeEqualTo "ulid-query"
+                Base62Row.forIds(emptyList()).empty().shouldBeTrue()
+                Base62Row.count() shouldBeEqualTo 1L
+
+                base62.delete()
+                Base62Row.findById(base62.id) shouldBeEqualTo null
+                Base62Row.count() shouldBeEqualTo 0L
+            }
+        }
+    }
+
+    /**
+     * `newSuspend`의 transaction flush와 rollback을 upstream R2DBC DAO에 위임하고,
+     * JDBC `new`의 flush 동작을 wrapper가 재구현하지 않는지 확인합니다.
+     */
+    @Test
+    fun `newSuspend rollback 후 동일 database에서 ID 생성과 조회를 재사용한다`() = runSuspendIO {
+        withH2Database { database ->
+            suspendTransaction(database) { SchemaUtils.create(SnowflakeRows) }
+            val expected = IllegalStateException("r2dbc id rollback")
+
+            val actual = assertFailsWith<IllegalStateException> {
+                suspendTransaction(database) {
+                    SnowflakeRow.newSuspend { name = "rolled-back" }
+                    throw expected
+                }
+            }
+            actual.message shouldBeEqualTo expected.message
+
+            suspendTransaction(database) {
+                SnowflakeRow.count() shouldBeEqualTo 0L
+                val recovered = SnowflakeRow.newSuspend { name = "recovered" }
+                SnowflakeRow.findById(recovered.id).shouldNotBeNull().name shouldBeEqualTo "recovered"
+            }
+        }
+    }
+
+    @Test
     fun `MySQL Base62 wrapper는 전용 Table 타입과만 컴파일된다`() {
         MySqlBase62Row.table shouldBeSameInstanceAs MySqlBase62Rows
     }
@@ -111,7 +161,7 @@ class R2dbcDaoIdEntityContractTest {
         }
     }
 
-    private object KotlinUuidRows : KotlinUuidTable("r2dbc_dao_kotlin_uuid") {
+    object KotlinUuidRows : KotlinUuidTable("r2dbc_dao_kotlin_uuid") {
         val name = varchar("name", 40)
     }
 
@@ -121,7 +171,7 @@ class R2dbcDaoIdEntityContractTest {
         var name by KotlinUuidRows.name
     }
 
-    private object JavaUuidRows : TimebasedUUIDTable("r2dbc_dao_java_uuid") {
+    object JavaUuidRows : TimebasedUUIDTable("r2dbc_dao_java_uuid") {
         val name = varchar("name", 40)
     }
 
@@ -131,7 +181,7 @@ class R2dbcDaoIdEntityContractTest {
         var name by JavaUuidRows.name
     }
 
-    private object Base62Rows : TimebasedUUIDBase62Table("r2dbc_dao_base62") {
+    object Base62Rows : TimebasedUUIDBase62Table("r2dbc_dao_base62") {
         val name = varchar("name", 40)
     }
 
@@ -141,13 +191,13 @@ class R2dbcDaoIdEntityContractTest {
         var name by Base62Rows.name
     }
 
-    private object MySqlBase62Rows : TimebasedUUIDBase62TableMySql("r2dbc_dao_base62_mysql")
+    object MySqlBase62Rows : TimebasedUUIDBase62TableMySql("r2dbc_dao_base62_mysql")
 
     class MySqlBase62Row(id: TimebasedUUIDBase62EntityID) : TimebasedUUIDBase62EntityMySql(id) {
         companion object : TimebasedUUIDBase62EntityClassMySql<MySqlBase62Row>(MySqlBase62Rows)
     }
 
-    private object UlidRows : UlidTable("r2dbc_dao_ulid") {
+    object UlidRows : UlidTable("r2dbc_dao_ulid") {
         val name = varchar("name", 40)
     }
 
@@ -157,7 +207,7 @@ class R2dbcDaoIdEntityContractTest {
         var name by UlidRows.name
     }
 
-    private object KsuidRows : KsuidTable("r2dbc_dao_ksuid") {
+    object KsuidRows : KsuidTable("r2dbc_dao_ksuid") {
         val name = varchar("name", 40)
     }
 
@@ -167,7 +217,7 @@ class R2dbcDaoIdEntityContractTest {
         var name by KsuidRows.name
     }
 
-    private object KsuidMillisRows : KsuidMillisTable("r2dbc_dao_ksuid_millis") {
+    object KsuidMillisRows : KsuidMillisTable("r2dbc_dao_ksuid_millis") {
         val name = varchar("name", 40)
     }
 
@@ -177,7 +227,7 @@ class R2dbcDaoIdEntityContractTest {
         var name by KsuidMillisRows.name
     }
 
-    private object SnowflakeRows : SnowflakeIdTable("r2dbc_dao_snowflake") {
+    object SnowflakeRows : SnowflakeIdTable("r2dbc_dao_snowflake") {
         val name = varchar("name", 40)
     }
 
@@ -187,11 +237,11 @@ class R2dbcDaoIdEntityContractTest {
         var name by SnowflakeRows.name
     }
 
-    private object RelationshipParents : KotlinUuidTable("r2dbc_dao_id_parents") {
+    object RelationshipParents : KotlinUuidTable("r2dbc_dao_id_parents") {
         val name = varchar("name", 40)
     }
 
-    private object RelationshipChildren : KotlinUuidTable("r2dbc_dao_id_children") {
+    object RelationshipChildren : KotlinUuidTable("r2dbc_dao_id_children") {
         val parent = reference("parent_id", RelationshipParents)
         val name = varchar("name", 40)
     }

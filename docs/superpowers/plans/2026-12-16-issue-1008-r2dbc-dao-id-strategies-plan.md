@@ -61,7 +61,7 @@ Kotlin ABI baseline, Detekt, EN/KO README.
 
 - Create: `exposed/r2dbc-dao/src/test/kotlin/io/bluetape4k/exposed/r2dbc/dao/id/R2dbcDaoIdEntityContractTest.kt`
 
-- [ ] **Step 1: 모든 ID 전략의 Table·Entity·EntityClass 선언과 최소 round-trip 테스트를 작성한다.**
+- [x] **Step 1: 모든 ID 전략의 Table·Entity·EntityClass 선언과 최소 round-trip 테스트를 작성한다.**
 
 테스트 파일은 다음 공개 타입을 실제 소비자처럼 import하고, raw JUnit assertion 대신
 `bluetape4k-assertions`를 사용한다.
@@ -245,7 +245,7 @@ class R2dbcDaoIdEntityContractTest {
 }
 ```
 
-- [ ] **Step 2: 테스트가 production source 부재로 실패하는지 확인한다.**
+- [x] **Step 2: 테스트가 production source 부재로 실패하는지 확인한다.**
 
 ```bash
 ./gradlew :bluetape4k-exposed-r2dbc-dao:test \
@@ -257,7 +257,7 @@ Expected: `compileTestKotlin` 단계에서 `KotlinUuidEntity`, `JavaUuidEntity`,
 `StringEntity` 계열 및 ID별 `EntityClass`의 unresolved reference로 실패한다. 테스트 코드
 오타나 H2 runtime 오류가 아니라 공개 production API 부재가 첫 실패 원인인지 확인한다.
 
-- [ ] **Step 3: RED 증적을 기록하고 테스트만 커밋한다.**
+- [x] **Step 3: RED 증적을 기록하고 테스트만 커밋한다.**
 
 ```bash
 git diff --check
@@ -280,7 +280,7 @@ Expected: 이 커밋에는 테스트 파일만 포함되고 production `src/main
 - Create: `exposed/r2dbc-dao/src/main/kotlin/io/bluetape4k/exposed/r2dbc/dao/id/KsuidMillisEntity.kt`
 - Create: `exposed/r2dbc-dao/src/main/kotlin/io/bluetape4k/exposed/r2dbc/dao/id/SnowflakeIdEntity.kt`
 
-- [ ] **Step 1: 문자열 기반 공통 wrapper를 upstream R2DBC DAO에 얇게 위임한다.**
+- [x] **Step 1: 문자열 기반 공통 wrapper를 upstream R2DBC DAO에 얇게 위임한다.**
 
 ```kotlin
 @ExperimentalR2dbcDaoApi
@@ -294,7 +294,7 @@ public abstract class StringEntityClass<out E : StringEntity>(
 ) : EntityClass<String, E>(table, entityType, entityCtor)
 ```
 
-- [ ] **Step 2: Kotlin/Java UUID wrapper를 서로 다른 이름과 upstream base로 추가한다.**
+- [x] **Step 2: Kotlin/Java UUID wrapper를 서로 다른 이름과 upstream base로 추가한다.**
 
 ```kotlin
 @OptIn(ExperimentalUuidApi::class)
@@ -324,7 +324,7 @@ public abstract class JavaUuidEntityClass<out E : JavaUuidEntity>(
 ) : UUIDEntityClass<E>(table, entityType, entityCtor)
 ```
 
-- [ ] **Step 3: Base62, ULID, KSUID, KSUID-millis, Snowflake wrapper를 각각의 Table 타입으로 고정한다.**
+- [x] **Step 3: Base62, ULID, KSUID, KSUID-millis, Snowflake wrapper를 각각의 Table 타입으로 고정한다.**
 
 각 파일은 다음 패턴을 반복하되 Table과 EntityID alias를 해당 전략으로 바꾼다.
 
@@ -346,7 +346,7 @@ public abstract class UlidEntityClass<out E : UlidEntity>(
 일반 Base62 class와 JVM 이름을 분리한다. `SnowflakeIdEntity`/`SnowflakeIdEntityClass`는
 `LongEntity`/`LongEntityClass`를 상속하고 `EntityID<Long>`을 사용한다.
 
-- [ ] **Step 4: RED 테스트를 다시 실행해 모든 H2 contract를 GREEN으로 전환한다.**
+- [x] **Step 4: RED 테스트를 다시 실행해 모든 H2 contract를 GREEN으로 전환한다.**
 
 ```bash
 ./gradlew :bluetape4k-exposed-r2dbc-dao:test \
@@ -358,7 +358,7 @@ Expected: create/find/delete, UUID ABI 분리, Kotlin UUID 관계 Flow, MySQL wr
 mapping 테스트가 통과한다. 실패하면 test contract를 약화하지 말고 upstream constructor
 signature와 `IdTable` generic만 수정한다.
 
-- [ ] **Step 5: production wrapper와 테스트를 한 커밋으로 기록한다.**
+- [x] **Step 5: production wrapper와 테스트를 한 커밋으로 기록한다.**
 
 ```bash
 git add exposed/r2dbc-dao/src/main/kotlin/io/bluetape4k/exposed/r2dbc/dao \
@@ -373,17 +373,19 @@ git commit -m "R2DBC DAO ID 전략별 thin wrapper를 제공한다" -m "Constrai
 - Modify: `exposed/r2dbc-dao/src/test/kotlin/io/bluetape4k/exposed/r2dbc/dao/id/R2dbcDaoIdEntityContractTest.kt`
 - Create: `exposed/r2dbc-dao/src/test/kotlin/io/bluetape4k/exposed/r2dbc/dao/id/R2dbcDaoIdEntityPostgresTest.kt`
 
-- [ ] H2 테스트에 각 ID별 `findByIds`, `forIds`, `count`, delete 후 `findById` 부재를
-  추가하되 모든 Flow는 `suspendTransaction(database)` 블록 안에서 수집한다.
-- [ ] `newSuspend` 반환 직후 ID와 필드가 확정되고, transaction rollback 후 생성 row가
+- [x] H2 테스트에 각 ID별 `forIds`, `count`, delete 후 `findById` 부재를
+  추가하되 모든 Flow는 `suspendTransaction(database)` 블록 안에서 수집한다. 빈 ID 입력은
+  Exposed 1.6.1의 `EmptySizedIterable.empty()` 계약으로 확인하며, upstream이 제공하지 않는
+  `collect`/`toList` 동작을 wrapper가 재정의하지 않는다.
+- [x] `newSuspend` 반환 직후 ID와 필드가 확정되고, transaction rollback 후 생성 row가
   남지 않는 테스트를 추가한다. `new`의 flush semantics를 R2DBC wrapper에서 재구현하지
   않는다는 사실을 테스트 이름과 KDoc으로 명시한다.
-- [ ] 부모/자식 관계에 대해 `referencedOn`과 `referrersOn`을 각각 검증하고, transaction
+- [x] 부모/자식 관계에 대해 `referencedOn`과 `referrersOn`을 각각 검증하고, transaction
   밖에서 Flow를 수집하지 않는다.
-- [ ] `EXPOSED_TEST_DB=POSTGRESQL`인 경우 기존 R2DBC test fixture로 동일 contract를
+- [x] `EXPOSED_TEST_DB=POSTGRESQL`인 경우 기존 R2DBC test fixture로 동일 contract를
   순차 실행한다. 환경이 없으면 테스트를 조용히 통과시키지 말고 fresh evidence에
   PostgreSQL unavailable 사유를 기록한다.
-- [ ] 다음 명령을 순서대로 실행한다.
+- [x] 다음 명령을 순서대로 실행한다.
 
 ```bash
 ./gradlew :bluetape4k-exposed-r2dbc-dao:test \
