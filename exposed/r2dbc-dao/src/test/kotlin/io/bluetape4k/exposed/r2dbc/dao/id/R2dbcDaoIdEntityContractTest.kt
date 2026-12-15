@@ -84,7 +84,7 @@ class R2dbcDaoIdEntityContractTest {
                 val parent = RelationshipParent.newSuspend { name = "parent" }
                 RelationshipChild.newSuspend {
                     name = "child"
-                    this.parent = parent
+                    this.parent.set(parent)
                 }
 
                 parent.children.toList().map { it.name } shouldBeEqualTo listOf("child")
@@ -115,7 +115,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class KotlinUuidRow(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
+    class KotlinUuidRow(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
         companion object : KotlinUuidEntityClass<KotlinUuidRow>(KotlinUuidRows)
 
         var name by KotlinUuidRows.name
@@ -125,7 +125,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class JavaUuidRow(id: JavaUuidEntityID) : JavaUuidEntity(id) {
+    class JavaUuidRow(id: JavaUuidEntityID) : JavaUuidEntity(id) {
         companion object : JavaUuidEntityClass<JavaUuidRow>(JavaUuidRows)
 
         var name by JavaUuidRows.name
@@ -135,7 +135,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class Base62Row(id: TimebasedUUIDBase62EntityID) : TimebasedUUIDBase62Entity(id) {
+    class Base62Row(id: TimebasedUUIDBase62EntityID) : TimebasedUUIDBase62Entity(id) {
         companion object : TimebasedUUIDBase62EntityClass<Base62Row>(Base62Rows)
 
         var name by Base62Rows.name
@@ -143,7 +143,7 @@ class R2dbcDaoIdEntityContractTest {
 
     private object MySqlBase62Rows : TimebasedUUIDBase62TableMySql("r2dbc_dao_base62_mysql")
 
-    private class MySqlBase62Row(id: TimebasedUUIDBase62EntityID) : TimebasedUUIDBase62EntityMySql(id) {
+    class MySqlBase62Row(id: TimebasedUUIDBase62EntityID) : TimebasedUUIDBase62EntityMySql(id) {
         companion object : TimebasedUUIDBase62EntityClassMySql<MySqlBase62Row>(MySqlBase62Rows)
     }
 
@@ -151,7 +151,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class UlidRow(id: UlidEntityID) : UlidEntity(id) {
+    class UlidRow(id: UlidEntityID) : UlidEntity(id) {
         companion object : UlidEntityClass<UlidRow>(UlidRows)
 
         var name by UlidRows.name
@@ -161,7 +161,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class KsuidRow(id: KsuidEntityID) : KsuidEntity(id) {
+    class KsuidRow(id: KsuidEntityID) : KsuidEntity(id) {
         companion object : KsuidEntityClass<KsuidRow>(KsuidRows)
 
         var name by KsuidRows.name
@@ -171,7 +171,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class KsuidMillisRow(id: KsuidMillisEntityID) : KsuidMillisEntity(id) {
+    class KsuidMillisRow(id: KsuidMillisEntityID) : KsuidMillisEntity(id) {
         companion object : KsuidMillisEntityClass<KsuidMillisRow>(KsuidMillisRows)
 
         var name by KsuidMillisRows.name
@@ -181,7 +181,7 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class SnowflakeRow(id: SnowflakeIdEntityID) : SnowflakeIdEntity(id) {
+    class SnowflakeRow(id: SnowflakeIdEntityID) : SnowflakeIdEntity(id) {
         companion object : SnowflakeIdEntityClass<SnowflakeRow>(SnowflakeRows)
 
         var name by SnowflakeRows.name
@@ -196,17 +196,17 @@ class R2dbcDaoIdEntityContractTest {
         val name = varchar("name", 40)
     }
 
-    private class RelationshipParent(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
+    class RelationshipParent(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
         companion object : KotlinUuidEntityClass<RelationshipParent>(RelationshipParents)
 
         var name by RelationshipParents.name
         val children by RelationshipChild referrersOn RelationshipChildren.parent
     }
 
-    private class RelationshipChild(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
+    class RelationshipChild(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
         companion object : KotlinUuidEntityClass<RelationshipChild>(RelationshipChildren)
 
         var name by RelationshipChildren.name
-        var parent by RelationshipParent referencedOn RelationshipChildren.parent
+        val parent by RelationshipParent referencedOn RelationshipChildren.parent
     }
 }
