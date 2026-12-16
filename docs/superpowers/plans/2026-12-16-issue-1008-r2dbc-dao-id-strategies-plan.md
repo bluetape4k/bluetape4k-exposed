@@ -425,10 +425,10 @@ git diff --check
 
 ## Task 5: 통합 검증과 delivery evidence
 
-- [ ] `compileKotlin`, targeted H2 tests, PostgreSQL contract(available 환경),
+- [x] `compileKotlin`, targeted H2 tests, PostgreSQL contract(available 환경),
   `detekt`, ABI, dependency boundary를 순차 실행한다.
-- [ ] public API마다 한국어 KDoc이 있고 EN/KO README mapping 표가 동일한지 read-back한다.
-- [ ] `git diff --check`와 저장소의 금지된 placeholder 표식 검사를 통과한다.
+- [x] public API마다 한국어 KDoc이 있고 EN/KO README mapping 표가 동일한지 read-back한다.
+- [x] `git diff --check`와 저장소의 금지된 placeholder 표식 검사를 통과한다.
 - [ ] workflow receipt에 RED, targeted test, compile, ABI, docs, diff-review 결과를
   exact head 기준으로 기록하고, human review subgate는 `N/A (single-developer lane)`로
   남긴다. CI/review/thread read-back은 생략하지 않는다.
