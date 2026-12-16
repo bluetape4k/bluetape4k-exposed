@@ -75,6 +75,102 @@ suspend fun createPost(database: R2dbcDatabase) =
 
 `newSuspend` returns after the generated ID is available. Relationship collections are `Flow` values; collect them before the transaction closes.
 
+## Use the ID strategy wrappers
+
+The module provides R2DBC DAO `Entity` and `EntityClass` wrappers for the ID tables
+owned by `bluetape4k-exposed-core`. Each wrapper is a thin generic pairing: ID
+generation, cache, flush, relationship loading, and transaction lifecycle remain
+owned by JetBrains Exposed 1.6.1.
+
+| Table | R2DBC DAO types | ID value |
+| --- | --- | --- |
+| `IdTable<String>` | `StringEntity` / `StringEntityClass` | `String` |
+| `KotlinUuidTable` | `KotlinUuidEntity` / `KotlinUuidEntityClass` | `kotlin.uuid.Uuid` |
+| `TimebasedUUIDTable` | `JavaUuidEntity` / `JavaUuidEntityClass` | `java.util.UUID` |
+| `TimebasedUUIDBase62Table` | `TimebasedUUIDBase62Entity` / `TimebasedUUIDBase62EntityClass` | `String` |
+| `TimebasedUUIDBase62TableMySql` | `TimebasedUUIDBase62EntityMySql` / `TimebasedUUIDBase62EntityClassMySql` | `String` |
+| `UlidTable` | `UlidEntity` / `UlidEntityClass` | `String` |
+| `KsuidTable` | `KsuidEntity` / `KsuidEntityClass` | `String` |
+| `KsuidMillisTable` | `KsuidMillisEntity` / `KsuidMillisEntityClass` | `String` |
+| `SnowflakeIdTable` | `SnowflakeIdEntity` / `SnowflakeIdEntityClass` | `Long` |
+
+### Kotlin `Uuid`
+
+Use `KotlinUuidTable` with `KotlinUuidEntity`; do not substitute the Java UUID
+wrapper. The generated Kotlin `Uuid` value and the R2DBC DAO entity are both
+available after `newSuspend` returns.
+
+```kotlin
+@file:OptIn(
+    kotlin.uuid.ExperimentalUuidApi::class,
+    org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class,
+)
+
+import io.github.bluetape4k.exposed.core.dao.id.KotlinUuidTable
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.github.bluetape4k.exposed.r2dbc.dao.id.KotlinUuidEntity
+import io.github.bluetape4k.exposed.r2dbc.dao.id.KotlinUuidEntityClass
+import io.github.bluetape4k.exposed.r2dbc.dao.id.KotlinUuidEntityID
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
+
+object KotlinUsers : KotlinUuidTable("kotlin_users") {
+    val name = varchar("name", 100)
+}
+
+class KotlinUser(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
+    companion object : KotlinUuidEntityClass<KotlinUser>(KotlinUsers)
+
+    var name by KotlinUsers.name
+}
+
+suspend fun createKotlinUser(database: R2dbcDatabase): KotlinUser =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        SchemaUtils.create(KotlinUsers)
+        KotlinUser.newSuspend { name = "Ada" }
+    }
+```
+
+### Java `UUID`
+
+Use `TimebasedUUIDTable` with `JavaUuidEntity` when the application contract uses
+`java.util.UUID`. Its JVM owner is deliberately separate from
+`KotlinUuidEntity`, so the two UUID representations can coexist in different
+consumer modules without an ABI name collision.
+
+```kotlin
+@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
+
+import io.github.bluetape4k.exposed.core.dao.id.TimebasedUUIDTable
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.github.bluetape4k.exposed.r2dbc.dao.id.JavaUuidEntity
+import io.github.bluetape4k.exposed.r2dbc.dao.id.JavaUuidEntityClass
+import io.github.bluetape4k.exposed.r2dbc.dao.id.JavaUuidEntityID
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
+
+object JavaUsers : TimebasedUUIDTable("java_users") {
+    val name = varchar("name", 100)
+}
+
+class JavaUser(id: JavaUuidEntityID) : JavaUuidEntity(id) {
+    companion object : JavaUuidEntityClass<JavaUser>(JavaUsers)
+
+    var name by JavaUsers.name
+}
+
+suspend fun createJavaUser(database: R2dbcDatabase): JavaUser =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        SchemaUtils.create(JavaUsers)
+        JavaUser.newSuspend { name = "Ada" }
+    }
+```
+
+These wrappers require the same `ExperimentalR2dbcDaoApi` opt-in as the upstream
+DAO. Keep `newSuspend`, `findById`, and relationship `Flow` collection inside the
+caller-owned transaction. The wrappers do not add a JDBC DAO dependency or open
+and close the application-owned database.
+
 ## Use the Entity repository contract
 
 `ExposedR2dbcRepository<E, ID>` is a thin `EntityClass` adapter for DAO Entity consumers. It

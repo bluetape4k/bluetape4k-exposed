@@ -58,3 +58,84 @@ public final class io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository$Defaul
 	public static fun save (Lio/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository;Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;)Lorg/jetbrains/exposed/v1/dao/r2dbc/Entity;
 }
 
+public abstract class io/bluetape4k/exposed/r2dbc/dao/StringEntity : org/jetbrains/exposed/v1/dao/r2dbc/Entity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/StringEntityClass : org/jetbrains/exposed/v1/dao/r2dbc/EntityClass {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/IdTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/IdTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/JavaUuidEntity : org/jetbrains/exposed/v1/dao/r2dbc/java/UUIDEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/JavaUuidEntityClass : org/jetbrains/exposed/v1/dao/r2dbc/java/UUIDEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/TimebasedUUIDTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/TimebasedUUIDTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/KotlinUuidEntity : org/jetbrains/exposed/v1/dao/r2dbc/UuidEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/KotlinUuidEntityClass : org/jetbrains/exposed/v1/dao/r2dbc/UuidEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/KotlinUuidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/KotlinUuidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/KsuidEntity : io/bluetape4k/exposed/r2dbc/dao/StringEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/KsuidEntityClass : io/bluetape4k/exposed/r2dbc/dao/StringEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/KsuidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/KsuidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/KsuidMillisEntity : io/bluetape4k/exposed/r2dbc/dao/StringEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/KsuidMillisEntityClass : io/bluetape4k/exposed/r2dbc/dao/StringEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/KsuidMillisTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/KsuidMillisTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/SnowflakeIdEntity : org/jetbrains/exposed/v1/dao/r2dbc/LongEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/SnowflakeIdEntityClass : org/jetbrains/exposed/v1/dao/r2dbc/LongEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/SnowflakeIdTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/SnowflakeIdTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/TimebasedUUIDBase62Entity : io/bluetape4k/exposed/r2dbc/dao/StringEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/TimebasedUUIDBase62EntityClass : io/bluetape4k/exposed/r2dbc/dao/StringEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/TimebasedUUIDBase62Table;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/TimebasedUUIDBase62Table;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/TimebasedUUIDBase62EntityClassMySql : io/bluetape4k/exposed/r2dbc/dao/StringEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/TimebasedUUIDBase62TableMySql;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/TimebasedUUIDBase62TableMySql;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/TimebasedUUIDBase62EntityMySql : io/bluetape4k/exposed/r2dbc/dao/StringEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public class io/bluetape4k/exposed/r2dbc/dao/id/UlidEntity : io/bluetape4k/exposed/r2dbc/dao/StringEntity {
+	public fun <init> (Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;)V
+}
+
+public abstract class io/bluetape4k/exposed/r2dbc/dao/id/UlidEntityClass : io/bluetape4k/exposed/r2dbc/dao/StringEntityClass {
+	public fun <init> (Lio/bluetape4k/exposed/core/dao/id/UlidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/bluetape4k/exposed/core/dao/id/UlidTable;Ljava/lang/Class;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+

@@ -75,6 +75,101 @@ suspend fun createPost(database: R2dbcDatabase) =
 
 `newSuspend`는 자동 생성된 ID를 확인할 수 있는 시점에 반환한다. 관계 목록은 `Flow`이므로 트랜잭션이 끝나기 전에 수집한다.
 
+## ID 전략 wrapper 사용
+
+이 모듈은 `bluetape4k-exposed-core`가 소유한 ID Table에 대응하는 R2DBC DAO
+`Entity`와 `EntityClass` wrapper를 제공한다. 각 wrapper는 generic 조합만 고정하는
+thin wrapper이며 ID 생성, cache, flush, 관계 로딩과 transaction 생명 주기는 JetBrains
+Exposed 1.6.1이 계속 소유한다.
+
+| Table | R2DBC DAO 타입 | ID 값 |
+| --- | --- | --- |
+| `IdTable<String>` | `StringEntity` / `StringEntityClass` | `String` |
+| `KotlinUuidTable` | `KotlinUuidEntity` / `KotlinUuidEntityClass` | `kotlin.uuid.Uuid` |
+| `TimebasedUUIDTable` | `JavaUuidEntity` / `JavaUuidEntityClass` | `java.util.UUID` |
+| `TimebasedUUIDBase62Table` | `TimebasedUUIDBase62Entity` / `TimebasedUUIDBase62EntityClass` | `String` |
+| `TimebasedUUIDBase62TableMySql` | `TimebasedUUIDBase62EntityMySql` / `TimebasedUUIDBase62EntityClassMySql` | `String` |
+| `UlidTable` | `UlidEntity` / `UlidEntityClass` | `String` |
+| `KsuidTable` | `KsuidEntity` / `KsuidEntityClass` | `String` |
+| `KsuidMillisTable` | `KsuidMillisEntity` / `KsuidMillisEntityClass` | `String` |
+| `SnowflakeIdTable` | `SnowflakeIdEntity` / `SnowflakeIdEntityClass` | `Long` |
+
+### Kotlin `Uuid`
+
+애플리케이션이 Kotlin `Uuid`를 사용하면 `KotlinUuidTable`과
+`KotlinUuidEntity`를 조합한다. Java UUID wrapper로 바꾸지 않는다.
+`newSuspend`가 반환된 뒤 생성된 Kotlin `Uuid` 값과 R2DBC DAO Entity를 사용할 수 있다.
+
+```kotlin
+@file:OptIn(
+    kotlin.uuid.ExperimentalUuidApi::class,
+    org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class,
+)
+
+import io.github.bluetape4k.exposed.core.dao.id.KotlinUuidTable
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.github.bluetape4k.exposed.r2dbc.dao.id.KotlinUuidEntity
+import io.github.bluetape4k.exposed.r2dbc.dao.id.KotlinUuidEntityClass
+import io.github.bluetape4k.exposed.r2dbc.dao.id.KotlinUuidEntityID
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
+
+object KotlinUsers : KotlinUuidTable("kotlin_users") {
+    val name = varchar("name", 100)
+}
+
+class KotlinUser(id: KotlinUuidEntityID) : KotlinUuidEntity(id) {
+    companion object : KotlinUuidEntityClass<KotlinUser>(KotlinUsers)
+
+    var name by KotlinUsers.name
+}
+
+suspend fun createKotlinUser(database: R2dbcDatabase): KotlinUser =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        SchemaUtils.create(KotlinUsers)
+        KotlinUser.newSuspend { name = "Ada" }
+    }
+```
+
+### Java `UUID`
+
+애플리케이션 계약이 `java.util.UUID`이면 `TimebasedUUIDTable`과
+`JavaUuidEntity`를 조합한다. JVM owner는 `KotlinUuidEntity`와 의도적으로 분리되어
+서로 다른 UUID 표현을 사용하는 consumer 모듈이 ABI 이름 충돌 없이 공존할 수 있다.
+
+```kotlin
+@file:OptIn(org.jetbrains.exposed.v1.dao.r2dbc.ExperimentalR2dbcDaoApi::class)
+
+import io.github.bluetape4k.exposed.core.dao.id.TimebasedUUIDTable
+import io.github.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcDaoSupport
+import io.github.bluetape4k.exposed.r2dbc.dao.id.JavaUuidEntity
+import io.github.bluetape4k.exposed.r2dbc.dao.id.JavaUuidEntityClass
+import io.github.bluetape4k.exposed.r2dbc.dao.id.JavaUuidEntityID
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
+
+object JavaUsers : TimebasedUUIDTable("java_users") {
+    val name = varchar("name", 100)
+}
+
+class JavaUser(id: JavaUuidEntityID) : JavaUuidEntity(id) {
+    companion object : JavaUuidEntityClass<JavaUser>(JavaUsers)
+
+    var name by JavaUsers.name
+}
+
+suspend fun createJavaUser(database: R2dbcDatabase): JavaUser =
+    ExposedR2dbcDaoSupport(database).withTransaction {
+        SchemaUtils.create(JavaUsers)
+        JavaUser.newSuspend { name = "Ada" }
+    }
+```
+
+이 wrapper들도 upstream DAO와 같은 `ExperimentalR2dbcDaoApi` opt-in이 필요하다.
+`newSuspend`, `findById`, 관계 `Flow` 수집은 호출자가 소유한 transaction 안에서
+끝낸다. wrapper는 JDBC DAO 의존성을 추가하지 않으며 애플리케이션이 소유한 database를
+열거나 닫지 않는다.
+
 ## Entity repository 계약 사용
 
 `ExposedR2dbcRepository<E, ID>`는 DAO Entity consumer를 위한 얇은 `EntityClass` adapter다.
