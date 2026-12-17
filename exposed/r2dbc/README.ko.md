@@ -45,6 +45,25 @@ H2/PostgreSQL 테스트는 일반 삽입, nullable 값, 생성 ID와 입력 순�
 - **테이블 메타데이터 조회**: `Table.suspendColumnMetadata()`, `suspendIndexes()` 등 비동기 메타데이터 API
 - **낙관적 동시성 제어**: 호출자가 retry와 rollback을 소유하는 suspend `updateByIdOptimistic`
 
+## 의존성 경계
+
+`bluetape4k-exposed-r2dbc`는 DTO/`ResultRow` 기반 R2DBC repository 모듈이다.
+게시 API와 runtime 그래프에는 `bluetape4k-exposed-dao`,
+`org.jetbrains.exposed:exposed-dao`, `org.jetbrains.exposed:exposed-jdbc`가
+포함되지 않는다. R2DBC repository 경로와 Exposed DAO Entity consumer 경로를
+분리한다.
+
+Exposed DAO `Entity`/`EntityClass`가 필요하면
+`io.github.bluetape4k.exposed:bluetape4k-exposed-r2dbc-dao`를 명시적으로
+추가하고, 실험 API는 별도 source set 또는 consumer classpath에서 사용한다.
+`ExperimentalR2dbcDaoApi` 계약은
+[`exposed-r2dbc-dao README`](../r2dbc-dao/README.ko.md)에서 확인한다.
+
+기존 consumer가 우회책으로
+`bluetape4k-exposed-dao`, `org.jetbrains.exposed:exposed-dao`,
+`org.jetbrains.exposed:exposed-jdbc`를 제외했다면, 이 의존성 경계가 포함된
+버전으로 업그레이드한 뒤 해당 exclusion을 제거한다.
+
 ## 낙관적 동시성 제어
 
 nullable이 아닌 version column으로 lost update를 막아야 할 때 호출자의

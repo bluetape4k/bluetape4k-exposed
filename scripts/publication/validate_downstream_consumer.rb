@@ -14,6 +14,7 @@ ROOT = File.expand_path("../..", __dir__)
 INVENTORY_PATH = File.join(ROOT, "build/publication/publication-inventory.json")
 GRADLE = ENV.fetch("GRADLE_COMMAND", File.join(ROOT, "gradlew"))
 R2DBC_DAO_FIXTURE_PATH = File.join(__dir__, "fixtures/r2dbc-dao-kotlin")
+R2DBC_REPOSITORY_FIXTURE_PATH = File.join(__dir__, "fixtures/r2dbc-repository-kotlin")
 EXPECTED_EXPOSED_DAO_COORDINATE = "org.jetbrains.exposed:exposed-dao-r2dbc:1.6.1"
 
 def abort_with(message)
@@ -44,8 +45,8 @@ def managed_catalog_value(root, alias_name)
   version
 end
 
-def resolved_coordinates(output, configuration_name)
-  output.scan(/^R2DBC_DAO_COORDINATE:#{Regexp.escape(configuration_name)}:([^\s]+)$/).flatten.uniq.sort
+def resolved_coordinates(output, configuration_name, marker = "R2DBC_DAO_COORDINATE")
+  output.scan(/^#{Regexp.escape(marker)}:#{Regexp.escape(configuration_name)}:([^\s]+)$/).flatten.uniq.sort
 end
 
 abort_with("publication inventory is missing: #{INVENTORY_PATH}") unless File.file?(INVENTORY_PATH)
@@ -92,6 +93,22 @@ rescue JSON::ParserError, KeyError => error
   abort_with("invalid publication metadata #{metadata_path}: #{error.message}")
 end
 
+def pom_dependencies(path)
+  namespace = { "pom" => "http://maven.apache.org/POM/4.0.0" }
+  document = REXML::Document.new(File.read(path))
+  REXML::XPath.match(
+    document,
+    "/pom:project/pom:dependencies/pom:dependency",
+    namespace,
+  ).map do |dependency|
+    group = REXML::XPath.first(dependency, "pom:groupId", namespace)&.text
+    module_name = REXML::XPath.first(dependency, "pom:artifactId", namespace)&.text
+    version = REXML::XPath.first(dependency, "pom:version", namespace)&.text
+    scope = REXML::XPath.first(dependency, "pom:scope", namespace)&.text || "compile"
+    [group, module_name, version, scope]
+  end
+end
+
 publications = entries.map { |entry| publication_data(entry, ROOT) }
 publication_versions = publications.map { |publication| publication[:version] }.uniq
 abort_with("publication inventory contains multiple versions: #{publication_versions.join(", ")}") unless publication_versions.length == 1
@@ -122,6 +139,10 @@ r2dbc_dao_publication = library_publications.find do |publication|
   publication[:module_name] == "bluetape4k-exposed-r2dbc-dao"
 end
 abort_with("R2DBC DAO publication is missing from the inventory") unless r2dbc_dao_publication
+r2dbc_repository_publication = library_publications.find do |publication|
+  publication[:module_name] == "bluetape4k-exposed-r2dbc"
+end
+abort_with("R2DBC repository publication is missing from the inventory") unless r2dbc_repository_publication
 staged_bom_publication = bom_publications.find do |publication|
   publication[:module_name] == "bluetape4k-exposed-bom"
 end
@@ -424,6 +445,25 @@ Dir.mktmpdir("bluetape4k-exposed-downstream-consumer") do |root|
     abort_with("R2DBC DAO JAR is missing production API classes: #{missing_jar_classes.inspect}")
   end
 
+  r2dbc_repository_directory = local_repository_path(
+    local_repo,
+    r2dbc_repository_publication[:group],
+    r2dbc_repository_publication[:module_name],
+    r2dbc_repository_publication[:version],
+  )
+  r2dbc_repository_prefix = "#{r2dbc_repository_publication[:module_name]}-#{r2dbc_repository_publication[:version]}"
+  staged_r2dbc_repository_pom = File.join(r2dbc_repository_directory, "#{r2dbc_repository_prefix}.pom")
+  r2dbc_repository_pom_digest = Digest::SHA256.file(staged_r2dbc_repository_pom).hexdigest
+  r2dbc_repository_pom_dependencies = pom_dependencies(staged_r2dbc_repository_pom)
+  forbidden_r2dbc_repository_pom_dependencies = r2dbc_repository_pom_dependencies.select do |group, module_name, _version, _scope|
+    (group == "org.jetbrains.exposed" && module_name.match?(/\Aexposed-(?:dao|jdbc)\z/)) ||
+      (group == "io.github.bluetape4k.exposed" && module_name.match?(/(?:^|-)(?:jdbc|dao)(?:$|-)/))
+  end
+  abort_with(
+    "R2DBC repository POM contains a JDBC or legacy DAO dependency: " \
+      "#{forbidden_r2dbc_repository_pom_dependencies.inspect}",
+  ) unless forbidden_r2dbc_repository_pom_dependencies.empty?
+
   dependency_catalog_version = managed_catalog_value(ROOT, "kotlin")
   r2dbc_h2_version = managed_catalog_value(ROOT, "r2dbc-h2")
   r2dbc_dao_consumer = File.join(consumer, "r2dbc-dao-kotlin")
@@ -520,6 +560,70 @@ Dir.mktmpdir("bluetape4k-exposed-downstream-consumer") do |root|
   unexpected_compiler_errors = compiler_errors.reject { |line| line.include?("ExperimentalR2dbcDaoApi") }
   abort_with("R2DBC DAO negative consumer has unrelated compiler errors: #{unexpected_compiler_errors.join}") unless unexpected_compiler_errors.empty?
 
+  r2dbc_repository_consumer = File.join(consumer, "r2dbc-repository-kotlin")
+  FileUtils.cp_r(R2DBC_REPOSITORY_FIXTURE_PATH, r2dbc_repository_consumer)
+  repository_fixture_settings = File.join(r2dbc_repository_consumer, "settings.gradle.kts")
+  repository_settings_text = File.read(repository_fixture_settings).gsub("__KOTLIN_PLUGIN_VERSION__", dependency_catalog_version)
+  abort_with("Kotlin plugin version placeholder was not replaced in R2DBC repository consumer") if repository_settings_text.include?("__KOTLIN_PLUGIN_VERSION__")
+  File.write(repository_fixture_settings, repository_settings_text)
+
+  r2dbc_repository_command = [
+    GRADLE,
+    "-p", r2dbc_repository_consumer,
+    "compileKotlin",
+    "printCompileClasspathCoordinates",
+    "printRuntimeClasspathCoordinates",
+    "runR2dbcRepositoryConsumer",
+    "-PstagedRepository=#{File.expand_path(local_repo)}",
+    "-PstagedVersion=#{staged_bom_publication[:version]}",
+    "-Pr2dbcH2Version=#{r2dbc_h2_version}",
+    "--no-parallel",
+    "--max-workers=1",
+    "--refresh-dependencies",
+    "--no-daemon",
+    "--no-configuration-cache",
+    "--no-build-cache",
+    "--gradle-user-home", gradle_user_home,
+  ]
+  r2dbc_repository_stdout, r2dbc_repository_stderr, r2dbc_repository_status = Open3.capture3(
+    *r2dbc_repository_command,
+    chdir: ROOT,
+  )
+  unless r2dbc_repository_status.success?
+    diagnostics = (r2dbc_repository_stdout + r2dbc_repository_stderr).lines.grep(
+      /(FAILURE|ERROR|FAILED|Could not|No matching variant|What went wrong)/i,
+    ).last(100)
+    diagnostics = (r2dbc_repository_stdout + r2dbc_repository_stderr).lines.last(160) if diagnostics.length < 10
+    abort_with(
+      "staged R2DBC repository Kotlin consumer failed:\n" +
+        (diagnostics.empty? ? (r2dbc_repository_stdout + r2dbc_repository_stderr).lines.last(100).join : diagnostics.join),
+    )
+  end
+
+  r2dbc_repository_compile_coordinates = resolved_coordinates(
+    r2dbc_repository_stdout + r2dbc_repository_stderr,
+    "compileClasspath",
+    "R2DBC_REPOSITORY_COORDINATE",
+  )
+  r2dbc_repository_runtime_coordinates = resolved_coordinates(
+    r2dbc_repository_stdout + r2dbc_repository_stderr,
+    "runtimeClasspath",
+    "R2DBC_REPOSITORY_COORDINATE",
+  )
+  abort_with("R2DBC repository consumer did not report the full compileClasspath") if r2dbc_repository_compile_coordinates.empty?
+  abort_with("R2DBC repository consumer did not report the full runtimeClasspath") if r2dbc_repository_runtime_coordinates.empty?
+
+  expected_r2dbc_repository_coordinate = r2dbc_repository_publication[:coordinate]
+  [r2dbc_repository_compile_coordinates, r2dbc_repository_runtime_coordinates].each do |coordinates|
+    abort_with("R2DBC repository coordinate is missing from the dependency graph") unless coordinates.include?(expected_r2dbc_repository_coordinate)
+    forbidden_coordinates = coordinates.select do |coordinate|
+      group, module_name, = coordinate.split(":", 3)
+      (group == "org.jetbrains.exposed" && module_name.match?( /\Aexposed-(?:dao|jdbc)\z/)) ||
+        (group == "io.github.bluetape4k.exposed" && module_name.match?(/(?:^|-)(?:jdbc|dao)(?:$|-)/))
+    end
+    abort_with("JDBC or legacy DAO artifact resolved in the R2DBC repository consumer: #{forbidden_coordinates.inspect}") unless forbidden_coordinates.empty?
+  end
+
   verification_metadata = File.join(ROOT, "gradle/verification-metadata.xml")
   verification_status = if File.file?(verification_metadata)
                           "present"
@@ -545,11 +649,30 @@ Dir.mktmpdir("bluetape4k-exposed-downstream-consumer") do |root|
   FileUtils.mkdir_p(File.dirname(validation_report_path))
   File.write(validation_report_path, JSON.pretty_generate(validation_report) + "\n")
 
+  r2dbc_repository_validation_report = {
+    "publication" => r2dbc_repository_publication[:coordinate],
+    "bom" => staged_bom_publication[:coordinate],
+    "catalogVersions" => { "kotlin" => dependency_catalog_version, "r2dbc-h2" => r2dbc_h2_version },
+    "metadataSources" => ["Gradle module metadata (required, no POM fallback)"],
+    "pomSha256" => r2dbc_repository_pom_digest,
+    "pomDependencies" => r2dbc_repository_pom_dependencies.map { |dependency| dependency.join(":") }.sort,
+    "compileClasspath" => r2dbc_repository_compile_coordinates,
+    "runtimeClasspath" => r2dbc_repository_runtime_coordinates,
+    "consumer" => "compiled and ran without legacy JDBC DAO or exposed-jdbc dependencies",
+    "dependencyVerificationMetadata" => verification_status,
+  }
+  r2dbc_repository_validation_report_path = File.join(ROOT, "build/publication/r2dbc-repository-consumer-validation.json")
+  FileUtils.mkdir_p(File.dirname(r2dbc_repository_validation_report_path))
+  File.write(r2dbc_repository_validation_report_path, JSON.pretty_generate(r2dbc_repository_validation_report) + "\n")
+
   puts("r2dbc-dao-consumer: positive=PASS negative=EXPECTED_FAILURE diagnostic=ExperimentalR2dbcDaoApi")
   puts("r2dbc-dao-consumer: exposed-dao-r2dbc:1.6.1 compile=#{compile_coordinates.length} runtime=#{runtime_coordinates.length}")
   puts("r2dbc-dao-consumer: POM SHA-256=#{pom_digest} JAR SHA-256=#{jar_digest} classes=#{jar_classes.length}")
   puts("r2dbc-dao-consumer: dependency-verification metadata: #{verification_status}")
   puts("r2dbc-dao-consumer: report=#{validation_report_path}")
+  puts("r2dbc-repository-consumer: dependency-boundary=PASS compile=#{r2dbc_repository_compile_coordinates.length} runtime=#{r2dbc_repository_runtime_coordinates.length}")
+  puts("r2dbc-repository-consumer: POM SHA-256=#{r2dbc_repository_pom_digest}")
+  puts("r2dbc-repository-consumer: report=#{r2dbc_repository_validation_report_path}")
 
   puts(
     "published-consumer: publications=#{publications.length} libraries=#{library_publications.length} " \

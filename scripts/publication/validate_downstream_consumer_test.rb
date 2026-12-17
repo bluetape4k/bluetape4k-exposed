@@ -5,6 +5,7 @@ require "minitest/autorun"
 class ValidateDownstreamConsumerTest < Minitest::Test
   SOURCE_PATH = File.expand_path("validate_downstream_consumer.rb", __dir__)
   R2DBC_DAO_FIXTURE = File.expand_path("fixtures/r2dbc-dao-kotlin", __dir__)
+  R2DBC_REPOSITORY_FIXTURE = File.expand_path("fixtures/r2dbc-repository-kotlin", __dir__)
 
   def test_generated_consumer_declares_central_snapshot_repository
     source = File.read(SOURCE_PATH)
@@ -85,6 +86,21 @@ class ValidateDownstreamConsumerTest < Minitest::Test
     assert_includes(negative, "newSuspend")
   end
 
+  def test_r2dbc_repository_fixture_exposes_only_the_r2dbc_repository_api
+    settings = File.read(File.join(R2DBC_REPOSITORY_FIXTURE, "settings.gradle.kts"))
+    build = File.read(File.join(R2DBC_REPOSITORY_FIXTURE, "build.gradle.kts"))
+    consumer = File.read(File.join(R2DBC_REPOSITORY_FIXTURE, "src/main/kotlin/probe/R2dbcRepositoryConsumer.kt"))
+
+    assert_includes(settings, "RepositoriesMode.FAIL_ON_PROJECT_REPOS")
+    assert_includes(settings, 'url = uri(providers.gradleProperty("stagedRepository").get())')
+    assert_includes(settings, 'includeGroupAndSubgroups("io.github.bluetape4k.exposed")')
+    assert_includes(build, 'io.github.bluetape4k.exposed:bluetape4k-exposed-r2dbc")')
+    assert_includes(build, "R2DBC_REPOSITORY_COORDINATE")
+    assert_includes(build, "runR2dbcRepositoryConsumer")
+    assert_includes(consumer, "LongR2dbcRepository")
+    refute_includes(build, "bluetape4k-exposed-dao")
+  end
+
   def test_validator_records_pom_graph_and_requires_expected_opt_in_diagnostic
     source = File.read(SOURCE_PATH)
 
@@ -105,6 +121,17 @@ class ValidateDownstreamConsumerTest < Minitest::Test
     assert_includes(source, '"io/bluetape4k/exposed/r2dbc/dao/ExposedR2dbcRepository.class"')
     assert_includes(source, "R2DBC DAO JAR is missing production API classes")
     refute_includes(source, "dependency-only R2DBC DAO JAR contains classes")
+  end
+
+  def test_validator_requires_the_r2dbc_repository_dependency_boundary
+    source = File.read(SOURCE_PATH)
+
+    assert_includes(source, "R2DBC_REPOSITORY_FIXTURE_PATH")
+    assert_includes(source, "R2DBC_REPOSITORY_COORDINATE")
+    assert_includes(source, "R2DBC repository POM contains a JDBC or legacy DAO dependency")
+    assert_includes(source, "JDBC or legacy DAO artifact resolved in the R2DBC repository consumer")
+    assert_includes(source, "r2dbc-repository-consumer-validation.json")
+    assert_includes(source, "bluetape4k-exposed-r2dbc")
   end
 
   def test_validator_report_requires_gradle_metadata_without_pom_fallback

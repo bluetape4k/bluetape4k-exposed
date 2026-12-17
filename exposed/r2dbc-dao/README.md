@@ -254,7 +254,7 @@ support.withTransaction {
 
 ## Keep DTO and DAO Entity variants separate
 
-Keep JDBC DAO and R2DBC DAO dependencies in separate consumer modules and source sets. The upstream artifacts define colliding DAO types, and the existing Bluetape4k `bluetape4k-exposed-r2dbc` path includes the JDBC DAO integration. Combining those paths in one consumer classpath is unsupported; the broader compatibility design is tracked in [#954](https://github.com/bluetape4k/bluetape4k-exposed/issues/954).
+Keep JDBC DAO and R2DBC DAO dependencies in separate consumer modules and source sets. The upstream artifacts define colliding DAO types. The Bluetape4k `bluetape4k-exposed-r2dbc` path is the DTO/`ResultRow` repository path and does not pull JDBC DAO; this module is the explicit Exposed DAO Entity path. Combining both DAO paths in one consumer classpath is unsupported; the broader compatibility design is tracked in [#954](https://github.com/bluetape4k/bluetape4k-exposed/issues/954).
 
 The production Entity contract in this module is `io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository`.
 The Spring Boot contract in `spring-boot/r2dbc` remains a separate DTO/`ResultRow` repository.
