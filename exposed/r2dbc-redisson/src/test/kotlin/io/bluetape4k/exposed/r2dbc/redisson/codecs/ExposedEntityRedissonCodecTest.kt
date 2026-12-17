@@ -12,7 +12,6 @@ import io.bluetape4k.logging.KLogging
 import io.bluetape4k.redis.redisson.codec.RedissonCodecs
 import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.dao.flushCache
 import org.jetbrains.exposed.v1.r2dbc.insertAndGetId
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.junit.jupiter.params.ParameterizedTest
@@ -84,8 +83,6 @@ class ExposedEntityRedissonCodecTest: AbstractExposedR2dbcTest() {
                 it[UserTable.lastName] = Fakers.randomString(1, 10)
                 it[UserTable.email] = Fakers.faker.internet().emailAddress()
             }
-            flushCache()
-
             val record = UserTable.selectAll()
                 .where { UserTable.id eq entityId }
                 .single()
