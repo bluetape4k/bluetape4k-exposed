@@ -253,7 +253,7 @@ support.withTransaction {
 
 ## DTO와 DAO Entity 구현을 분리한다
 
-JDBC DAO와 R2DBC DAO 의존성은 별도 소비 모듈과 소스 세트에 둔다. JetBrains의 두 artifact는 이름이 같은 DAO 타입을 제공하고, 기존 Bluetape4k `bluetape4k-exposed-r2dbc` 경로에도 JDBC DAO 연동이 포함된다. 하나의 consumer classpath에서 두 경로를 함께 사용하는 구성은 지원하지 않는다. 더 폭넓은 호환성 설계는 [#954](https://github.com/bluetape4k/bluetape4k-exposed/issues/954)에서 추적한다.
+JDBC DAO와 R2DBC DAO 의존성은 별도 소비 모듈과 소스 세트에 둔다. JetBrains의 두 artifact는 이름이 같은 DAO 타입을 제공한다. Bluetape4k `bluetape4k-exposed-r2dbc` 경로는 DTO/`ResultRow` repository 경로이며 JDBC DAO를 끌어오지 않는다. 이 모듈은 Exposed DAO Entity를 명시적으로 선택하는 경로다. 하나의 consumer classpath에서 두 DAO 경로를 함께 사용하는 구성은 지원하지 않는다. 더 폭넓은 호환성 설계는 [#954](https://github.com/bluetape4k/bluetape4k-exposed/issues/954)에서 추적한다.
 
 이 모듈의 production Entity 계약은 `io.bluetape4k.exposed.r2dbc.dao.ExposedR2dbcRepository`다.
 `spring-boot/r2dbc`의 Spring Boot 계약은 DTO/`ResultRow` repository로 계속 분리한다.

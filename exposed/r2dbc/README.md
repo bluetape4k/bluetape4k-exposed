@@ -42,6 +42,25 @@ H2/PostgreSQL tests cover ordinary inserts, nullable values, generated IDs and i
 - **Async table metadata**: `Table.suspendColumnMetadata()`, `suspendIndexes()`, and other async metadata APIs
 - **Optimistic concurrency**: suspend `updateByIdOptimistic` with caller-owned retry and rollback
 
+## Dependency boundary
+
+`bluetape4k-exposed-r2dbc` is the DTO/`ResultRow` R2DBC repository module. Its
+published API and runtime graph do not include `bluetape4k-exposed-dao`,
+`org.jetbrains.exposed:exposed-dao`, or `org.jetbrains.exposed:exposed-jdbc`.
+The module keeps the R2DBC repository path separate from Exposed DAO Entity
+consumers.
+
+If an application needs Exposed DAO `Entity`/`EntityClass`, add
+`io.github.bluetape4k.exposed:bluetape4k-exposed-r2dbc-dao` explicitly and keep
+that experimental API in a separate source set or consumer classpath. See the
+[`exposed-r2dbc-dao` README](../r2dbc-dao/README.md) for the
+`ExperimentalR2dbcDaoApi` contract.
+
+Consumers that previously excluded
+`bluetape4k-exposed-dao`, `org.jetbrains.exposed:exposed-dao`, or
+`org.jetbrains.exposed:exposed-jdbc` as a workaround can remove those
+exclusions after upgrading to a version containing this dependency boundary.
+
 ## Optimistic concurrency
 
 Use the suspend `updateByIdOptimistic` inside the caller's

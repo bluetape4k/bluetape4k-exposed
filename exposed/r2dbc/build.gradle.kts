@@ -13,7 +13,6 @@ dependencies {
     compileOnly(libs.exposed.migration.r2dbc)
 
     api(project(":bluetape4k-exposed-core"))
-    api(project(":bluetape4k-exposed-dao"))
     testImplementation(project(":bluetape4k-exposed-r2dbc-tests"))
 
     // R2DBC Drivers
